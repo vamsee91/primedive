@@ -1,0 +1,2649 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>PrimeDive — Daily Rare-Answer Math Game</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-deep: #050a18;
+    --bg-mid: #0b1736;
+    --bg-surface: rgba(13, 25, 56, 0.78);
+    --bg-surface-strong: rgba(17, 33, 72, 0.92);
+    --border: rgba(125, 211, 252, 0.16);
+    --border-strong: rgba(125, 211, 252, 0.34);
+    --text: #eef4ff;
+    --text-muted: #93a7cc;
+    --accent: #38bdf8;
+    --accent-2: #22d3ee;
+    --danger: #fb7185;
+    --tier-miss: #64748b;
+    --tier-100: #38bdf8;
+    --tier-250: #34d399;
+    --tier-500: #fbbf24;
+    --tier-750: #a78bfa;
+    --tier-1000: #f472b6;
+    --shadow: 0 20px 50px rgba(2, 6, 23, 0.55);
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    min-height: 100%;
+    overflow-x: hidden;
+    background: radial-gradient(ellipse 120% 70% at 50% -10%, #12295f 0%, #09132c 48%, #040814 100%);
+    color: var(--text);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(circle at 18% 22%, rgba(34, 211, 238, 0.10), transparent 36%),
+      radial-gradient(circle at 82% 70%, rgba(167, 139, 250, 0.09), transparent 40%),
+      radial-gradient(circle at 50% 100%, rgba(14, 165, 233, 0.12), transparent 50%);
+    z-index: 0;
+  }
+
+  .bubbles {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .bubble {
+    position: absolute;
+    bottom: -40px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, rgba(186, 230, 253, 0.25), rgba(56, 189, 248, 0.04));
+    border: 1px solid rgba(186, 230, 253, 0.12);
+    animation: rise linear infinite;
+  }
+  @keyframes rise {
+    0% { transform: translateY(0) translateX(0) scale(0.9); opacity: 0; }
+    12% { opacity: 0.65; }
+    88% { opacity: 0.45; }
+    100% { transform: translateY(-110vh) translateX(18px) scale(1.1); opacity: 0; }
+  }
+
+  .mono { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace; }
+
+  .app {
+    position: relative;
+    z-index: 1;
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 16px 16px 56px;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Header */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 0 18px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    background: none;
+    border: none;
+    padding: 0;
+    color: inherit;
+    text-align: left;
+  }
+  .brand-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    display: grid;
+    place-items: center;
+    background: linear-gradient(135deg, #0ea5e9 0%, #22d3ee 50%, #6366f1 100%);
+    box-shadow: 0 6px 22px rgba(34, 211, 238, 0.32);
+    font-size: 20px;
+    flex-shrink: 0;
+  }
+  .brand-title {
+    font-size: 1.25rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+    background: linear-gradient(90deg, #f0f9ff, #7dd3fc, #c4b5fd);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .brand-sub {
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    font-weight: 500;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+  }
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .icon-btn {
+    width: 40px;
+    height: 40px;
+    border-radius: 11px;
+    border: 1px solid var(--border);
+    background: var(--bg-surface);
+    color: var(--text);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    transition: border-color 0.18s, background 0.18s, transform 0.12s;
+    font-size: 1rem;
+  }
+  .icon-btn:hover { border-color: var(--border-strong); background: rgba(24, 46, 98, 0.9); }
+  .icon-btn:active { transform: scale(0.95); }
+
+  /* Card */
+  .card {
+    background: var(--bg-surface);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    padding: 24px;
+    box-shadow: var(--shadow);
+  }
+  @media (max-width: 520px) {
+    .card { padding: 18px 16px; border-radius: 18px; }
+  }
+
+  /* Views */
+  .view { display: none; animation: fadeIn 0.28s ease; }
+  .view.active { display: block; }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Home Hero */
+  .hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: rgba(56, 189, 248, 0.12);
+    border: 1px solid rgba(56, 189, 248, 0.28);
+    color: #bae6fd;
+    font-size: 0.78rem;
+    font-weight: 600;
+    margin-bottom: 14px;
+  }
+  h1.hero-title {
+    margin: 0 0 10px;
+    font-size: clamp(1.75rem, 5vw, 2.45rem);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+  }
+  .hero-desc {
+    margin: 0 0 22px;
+    color: var(--text-muted);
+    font-size: 0.98rem;
+    line-height: 1.55;
+  }
+
+  .mode-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .mode-btn {
+    width: 100%;
+    text-align: left;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px 18px;
+    background: rgba(15, 31, 69, 0.65);
+    color: var(--text);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    transition: transform 0.14s, border-color 0.18s, background 0.18s, box-shadow 0.18s;
+  }
+  .mode-btn:hover {
+    transform: translateY(-1px);
+    border-color: var(--border-strong);
+    background: rgba(24, 48, 102, 0.85);
+  }
+  .mode-btn:active { transform: translateY(0) scale(0.99); }
+  .mode-btn.primary {
+    background: linear-gradient(135deg, rgba(14, 165, 233, 0.28), rgba(99, 102, 241, 0.26));
+    border-color: rgba(56, 189, 248, 0.5);
+    box-shadow: 0 10px 28px rgba(14, 165, 233, 0.16);
+  }
+  .mode-btn.primary:hover {
+    background: linear-gradient(135deg, rgba(14, 165, 233, 0.36), rgba(99, 102, 241, 0.34));
+    border-color: rgba(125, 211, 252, 0.72);
+  }
+  .mode-left { display: flex; align-items: center; gap: 13px; min-width: 0; }
+  .mode-emoji {
+    width: 44px; height: 44px; border-radius: 12px;
+    display: grid; place-items: center;
+    background: rgba(56, 189, 248, 0.12);
+    font-size: 1.35rem;
+    flex-shrink: 0;
+  }
+  .mode-btn.primary .mode-emoji { background: rgba(34, 211, 238, 0.22); }
+  .mode-title { font-weight: 700; font-size: 1.02rem; }
+  .mode-meta { font-size: 0.82rem; color: var(--text-muted); margin-top: 2px; }
+  .mode-arrow { color: var(--accent); font-weight: 700; font-size: 1.15rem; flex-shrink: 0; }
+
+  .mode-row-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  @media (max-width: 500px) {
+    .mode-row-2 { grid-template-columns: 1fr; }
+  }
+
+  /* Challenge seed join bar */
+  .seed-bar {
+    display: flex;
+    gap: 8px;
+    margin-top: 6px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+  }
+  .seed-input {
+    flex: 1;
+    min-width: 0;
+    height: 46px;
+    padding: 0 14px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: rgba(5, 11, 28, 0.75);
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.9rem;
+    outline: none;
+    transition: border-color 0.16s, box-shadow 0.16s;
+  }
+  .seed-input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18);
+  }
+
+  /* Stats strip */
+  .stats-strip {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-top: 18px;
+  }
+  @media (max-width: 480px) {
+    .stats-strip { grid-template-columns: repeat(2, 1fr); }
+  }
+  .stat-box {
+    background: rgba(7, 15, 36, 0.62);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 12px 10px;
+    text-align: center;
+  }
+  .stat-val { font-size: 1.25rem; font-weight: 800; color: #f0f9ff; }
+  .stat-lbl { font-size: 0.7rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; margin-top: 2px; }
+
+  /* Tier legend */
+  .tier-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 18px;
+    justify-content: center;
+  }
+  .tier-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    font-size: 0.74rem;
+    font-weight: 600;
+    background: rgba(7, 15, 36, 0.68);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+  }
+  .tier-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+  /* Active Game */
+  .game-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+  }
+  .round-info {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+  .depth-meter {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: rgba(34, 211, 238, 0.12);
+    border: 1px solid rgba(34, 211, 238, 0.3);
+    color: #67e8f9;
+    font-weight: 700;
+    font-size: 0.88rem;
+  }
+
+  .progress-dots {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 6px;
+    margin-bottom: 16px;
+  }
+  .p-dot {
+    height: 7px;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.22);
+    transition: background 0.25s, box-shadow 0.25s;
+  }
+  .p-dot.current {
+    background: var(--accent);
+    box-shadow: 0 0 12px rgba(56, 189, 248, 0.7);
+  }
+  .p-dot.miss { background: var(--tier-miss); }
+  .p-dot.t100 { background: var(--tier-100); }
+  .p-dot.t250 { background: var(--tier-250); }
+  .p-dot.t500 { background: var(--tier-500); }
+  .p-dot.t750 { background: var(--tier-750); }
+  .p-dot.t1000 { background: linear-gradient(90deg, #22d3ee, #f472b6); box-shadow: 0 0 10px rgba(244, 114, 182, 0.65); }
+
+  /* Timer */
+  .timer-wrap {
+    margin-bottom: 18px;
+  }
+  .timer-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+  }
+  .timer-num {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: #e0f2fe;
+    transition: color 0.2s;
+  }
+  .timer-num.warn {
+    color: var(--danger);
+    animation: pulseText 0.65s ease-in-out infinite;
+  }
+  @keyframes pulseText {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.1); opacity: 0.82; }
+  }
+  .timer-track {
+    width: 100%;
+    height: 8px;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.85);
+    overflow: hidden;
+    border: 1px solid rgba(148, 163, 184, 0.14);
+  }
+  .timer-bar {
+    height: 100%;
+    width: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #0ea5e9, #22d3ee);
+    transition: width 0.09s linear, background 0.25s;
+  }
+  .timer-bar.warn {
+    background: linear-gradient(90deg, #f43f5e, #fb923c);
+    box-shadow: 0 0 14px rgba(244, 63, 94, 0.65);
+    animation: pulseBar 0.7s ease-in-out infinite;
+  }
+  @keyframes pulseBar {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.68; }
+  }
+
+  /* Prompt */
+  .cat-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.73rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    padding: 4px 10px;
+    border-radius: 8px;
+    background: rgba(167, 139, 250, 0.14);
+    border: 1px solid rgba(167, 139, 250, 0.28);
+    color: #ddd6fe;
+    margin-bottom: 10px;
+  }
+  .prompt-text {
+    font-size: clamp(1.22rem, 3.8vw, 1.55rem);
+    font-weight: 800;
+    line-height: 1.28;
+    letter-spacing: -0.02em;
+    margin: 0 0 10px;
+    color: #f8fafc;
+  }
+  .prompt-bounds {
+    font-size: 0.85rem;
+    color: #bae6fd;
+    background: rgba(14, 165, 233, 0.10);
+    border-left: 3px solid var(--accent);
+    padding: 8px 12px;
+    border-radius: 0 10px 10px 0;
+    margin-bottom: 18px;
+    line-height: 1.45;
+  }
+
+  .answer-form {
+    display: flex;
+    gap: 10px;
+  }
+  @media (max-width: 460px) {
+    .answer-form { flex-direction: column; }
+  }
+  .answer-input {
+    flex: 1;
+    min-width: 0;
+    height: 54px;
+    padding: 0 16px;
+    border-radius: 14px;
+    border: 1.5px solid var(--border-strong);
+    background: rgba(4, 10, 26, 0.88);
+    color: #f8fafc;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 1.15rem;
+    font-weight: 600;
+    outline: none;
+    transition: border-color 0.16s, box-shadow 0.16s;
+  }
+  .answer-input:focus {
+    border-color: var(--accent-2);
+    box-shadow: 0 0 0 4px rgba(34, 211, 238, 0.18);
+  }
+  .answer-input:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  /* Buttons */
+  .btn {
+    height: 54px;
+    padding: 0 22px;
+    border-radius: 14px;
+    border: none;
+    font-family: inherit;
+    font-size: 0.96rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: transform 0.12s, filter 0.16s, background 0.16s, border-color 0.16s;
+    white-space: nowrap;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-primary {
+    background: linear-gradient(135deg, #0ea5e9, #22d3ee);
+    color: #031124;
+    box-shadow: 0 8px 24px rgba(34, 211, 238, 0.28);
+  }
+  .btn-primary:hover:not(:disabled) { filter: brightness(1.08); }
+  .btn-secondary {
+    background: rgba(30, 52, 102, 0.75);
+    color: var(--text);
+    border: 1px solid var(--border-strong);
+  }
+  .btn-secondary:hover:not(:disabled) { background: rgba(42, 70, 132, 0.85); }
+  .btn-ghost {
+    background: transparent;
+    color: var(--text-muted);
+    border: 1px solid var(--border);
+  }
+  .btn-ghost:hover:not(:disabled) { color: var(--text); border-color: var(--border-strong); }
+  .btn-sm { height: 42px; padding: 0 14px; font-size: 0.85rem; border-radius: 11px; }
+
+  /* Format hint */
+  .input-hint {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    margin-top: 8px;
+    flex-wrap: wrap;
+  }
+
+  /* Feedback panel */
+  .feedback {
+    margin-top: 18px;
+    border-radius: 16px;
+    padding: 16px;
+    border: 1px solid var(--border);
+    background: rgba(6, 14, 34, 0.82);
+    animation: fadeIn 0.24s ease;
+  }
+  .feedback-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+  }
+  .tier-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 0.82rem;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+  }
+  .feedback-depth {
+    font-size: 1.35rem;
+    font-weight: 800;
+  }
+  .feedback-reason {
+    font-size: 0.94rem;
+    color: #e2e8f0;
+    line-height: 1.5;
+    margin: 6px 0;
+  }
+  .feedback-insight {
+    font-size: 0.84rem;
+    color: var(--text-muted);
+    line-height: 1.5;
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid rgba(148, 163, 184, 0.14);
+  }
+  .legendary-box {
+    margin-top: 10px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: rgba(244, 114, 182, 0.09);
+    border: 1px solid rgba(244, 114, 182, 0.26);
+    font-size: 0.84rem;
+    color: #fbcfe8;
+  }
+  .legendary-box code {
+    font-family: 'JetBrains Mono', monospace;
+    background: rgba(15, 23, 42, 0.7);
+    padding: 2px 7px;
+    border-radius: 6px;
+    color: #f0abfc;
+    font-weight: 600;
+    margin: 0 2px;
+  }
+  .feedback-actions {
+    margin-top: 14px;
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  /* Summary / Results */
+  .summary-head {
+    text-align: center;
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--border);
+  }
+  .summary-rank {
+    display: inline-block;
+    padding: 5px 14px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, rgba(34, 211, 238, 0.2), rgba(244, 114, 182, 0.2));
+    border: 1px solid rgba(125, 211, 252, 0.35);
+    color: #f0f9ff;
+    font-size: 0.82rem;
+    font-weight: 700;
+    margin-bottom: 10px;
+  }
+  .summary-score {
+    font-size: clamp(2.4rem, 8vw, 3.3rem);
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    line-height: 1;
+    background: linear-gradient(90deg, #7dd3fc, #67e8f9, #f9a8d4);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .summary-sub {
+    color: var(--text-muted);
+    font-size: 0.88rem;
+    margin-top: 6px;
+  }
+  .emoji-grid {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    font-size: 1.7rem;
+    margin: 16px 0 4px;
+    flex-wrap: wrap;
+  }
+  .summary-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: center;
+    margin-top: 18px;
+  }
+
+  .result-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 18px;
+  }
+  .result-item {
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 12px 14px;
+    background: rgba(6, 14, 34, 0.65);
+  }
+  .result-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .result-q { font-size: 0.88rem; font-weight: 600; color: #f1f5f9; line-height: 1.35; }
+  .result-ans {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.82rem;
+    color: #93c5fd;
+    margin-top: 5px;
+  }
+  .result-pts {
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700;
+    font-size: 0.88rem;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  /* Compare Box */
+  .compare-card {
+    margin-top: 18px;
+    padding: 16px;
+    border-radius: 16px;
+    border: 1px solid var(--border);
+    background: rgba(8, 18, 42, 0.72);
+  }
+  .compare-title { font-size: 0.96rem; font-weight: 700; margin: 0 0 6px; }
+  .compare-textarea {
+    width: 100%;
+    min-height: 82px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: rgba(4, 9, 22, 0.85);
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.8rem;
+    padding: 10px 12px;
+    resize: vertical;
+    outline: none;
+  }
+  .compare-textarea:focus { border-color: var(--accent); }
+  .compare-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 12px;
+    font-size: 0.84rem;
+  }
+  .compare-table th, .compare-table td {
+    padding: 8px 6px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+    text-align: center;
+  }
+  .compare-table th:first-child, .compare-table td:first-child { text-align: left; }
+
+  /* Tabs / Modal */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(2, 6, 23, 0.72);
+    backdrop-filter: blur(6px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 50;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    width: 100%;
+    max-width: 560px;
+    max-height: 86vh;
+    overflow-y: auto;
+    background: var(--bg-surface-strong);
+    border: 1px solid var(--border-strong);
+    border-radius: 20px;
+    padding: 22px;
+    box-shadow: var(--shadow);
+  }
+  .modal-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+  }
+  .modal-head h2 { margin: 0; font-size: 1.15rem; font-weight: 800; }
+
+  .toast {
+    position: fixed;
+    bottom: 22px;
+    left: 50%;
+    transform: translateX(-50%) translateY(16px);
+    background: #0f2554;
+    border: 1px solid rgba(125, 211, 252, 0.45);
+    color: #f0f9ff;
+    padding: 10px 18px;
+    border-radius: 999px;
+    font-size: 0.86rem;
+    font-weight: 600;
+    box-shadow: 0 12px 32px rgba(2, 6, 23, 0.65);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s, transform 0.2s;
+    z-index: 80;
+    max-width: calc(100vw - 32px);
+    text-align: center;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  .friend-entry {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: rgba(6, 14, 34, 0.72);
+    border: 1px solid var(--border);
+    margin-top: 8px;
+    font-size: 0.85rem;
+  }
+  .empty-note {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    padding: 14px;
+    text-align: center;
+    border: 1px dashed var(--border);
+    border-radius: 12px;
+  }
+
+  .small-link-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    justify-content: center;
+    margin-top: 12px;
+    flex-wrap: wrap;
+  }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.75);
+    border: 1px solid var(--border);
+    font-size: 0.76rem;
+    color: var(--text-muted);
+  }
+  footer {
+    margin-top: auto;
+    padding-top: 24px;
+    text-align: center;
+    font-size: 0.76rem;
+    color: rgba(147, 167, 204, 0.72);
+  }
+</style>
+</head>
+<body>
+
+<div class="bubbles" id="bubbles" aria-hidden="true"></div>
+
+<div class="app">
+  <header>
+    <button class="brand" id="btnHome" type="button" title="Return to PrimeDive home">
+      <div class="brand-icon" aria-hidden="true">🌊</div>
+      <div>
+        <div class="brand-title">PrimeDive</div>
+        <div class="brand-sub">Rare-Answer Math Dive</div>
+      </div>
+    </button>
+    <div class="header-actions">
+      <button class="icon-btn" id="btnStats" type="button" title="Stats & Friends Scoreboard" aria-label="Stats and Friends Scoreboard">🏆</button>
+      <button class="icon-btn" id="btnHow" type="button" title="How to Play" aria-label="How to Play">?</button>
+      <button class="icon-btn" id="btnMute" type="button" title="Toggle Sound" aria-label="Toggle Sound">🔊</button>
+    </div>
+  </header>
+
+  <!-- HOME VIEW -->
+  <main id="viewHome" class="view active">
+    <div class="card">
+      <div class="hero-badge" id="dailyBadge">📅 Daily Dive • Loading...</div>
+      <h1 class="hero-title">Don't just be right. Dive deeper.</h1>
+      <p class="hero-desc">
+        7 tricky bounded math prompts. 30 seconds each. Obvious answers keep you shallow at <strong>100m</strong> — surprising valid answers plunge all the way to <strong>1,000m Legendary</strong> (max <strong>7,000m</strong>).
+      </p>
+
+      <div class="mode-grid">
+        <button class="mode-btn primary" id="btnStartDaily" type="button">
+          <div class="mode-left">
+            <div class="mode-emoji">🌐</div>
+            <div>
+              <div class="mode-title">Daily Dive</div>
+              <div class="mode-meta" id="dailyMeta">Same 7 prompts for everyone today</div>
+            </div>
+          </div>
+          <div class="mode-arrow">→</div>
+        </button>
+
+        <div class="mode-row-2">
+          <button class="mode-btn" id="btnStartPractice" type="button">
+            <div class="mode-left">
+              <div class="mode-emoji">🤿</div>
+              <div>
+                <div class="mode-title">Practice Dive</div>
+                <div class="mode-meta">Fresh random seed</div>
+              </div>
+            </div>
+            <div class="mode-arrow">→</div>
+          </button>
+
+          <button class="mode-btn" id="btnCopyNewChallenge" type="button">
+            <div class="mode-left">
+              <div class="mode-emoji">🔗</div>
+              <div>
+                <div class="mode-title">Challenge Link</div>
+                <div class="mode-meta">Create & copy seed URL</div>
+              </div>
+            </div>
+            <div class="mode-arrow">↗</div>
+          </button>
+        </div>
+      </div>
+
+      <form class="seed-bar" id="joinSeedForm">
+        <input class="seed-input" id="joinSeedInput" type="text" placeholder="Enter friend's room seed (e.g. K7R4M2)" autocomplete="off" spellcheck="false">
+        <button class="btn btn-secondary btn-sm" type="submit" style="height:46px;padding:0 18px;">Play Seed</button>
+      </form>
+
+      <div class="stats-strip">
+        <div class="stat-box">
+          <div class="stat-val mono" id="homeStreak">0</div>
+          <div class="stat-lbl">Daily Streak</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val mono" id="homeBest">0m</div>
+          <div class="stat-lbl">Best Dive</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val mono" id="homePlayed">0</div>
+          <div class="stat-lbl">Dives Played</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val mono" id="homePool">22</div>
+          <div class="stat-lbl">Math Prompts</div>
+        </div>
+      </div>
+
+      <div class="tier-legend">
+        <span class="tier-pill">🟦 100m Common</span>
+        <span class="tier-pill">🟩 250m Uncommon</span>
+        <span class="tier-pill">🟨 500m Rare</span>
+        <span class="tier-pill">🟪 750m Deep Cut</span>
+        <span class="tier-pill">💎 1,000m Legendary</span>
+      </div>
+    </div>
+  </main>
+
+  <!-- GAME VIEW -->
+  <section id="viewGame" class="view">
+    <div class="card">
+      <div class="game-top">
+        <div class="round-info">
+          <span id="gameModeLabel">Daily Dive</span>
+          <span>•</span>
+          <span class="mono" id="gameCounter">1 / 7</span>
+        </div>
+        <div class="depth-meter mono" id="gameDepthTotal">⚓ 0m</div>
+      </div>
+
+      <div class="progress-dots" id="progressDots"></div>
+
+      <div class="timer-wrap">
+        <div class="timer-row">
+          <span id="timerLabel">Depth timer</span>
+          <span class="timer-num mono" id="timerNum">30.0s</span>
+        </div>
+        <div class="timer-track">
+          <div class="timer-bar" id="timerBar"></div>
+        </div>
+      </div>
+
+      <div class="cat-tag" id="promptCat">Bounded Number Hunt</div>
+      <h2 class="prompt-text" id="promptText">Loading prompt...</h2>
+      <div class="prompt-bounds" id="promptBounds">Bounds...</div>
+
+      <form class="answer-form" id="answerForm" autocomplete="off">
+        <input class="answer-input" id="answerInput" type="text" inputmode="text" placeholder="Type your answer..." autocomplete="off" spellcheck="false" autocapitalize="off">
+        <button class="btn btn-primary" id="btnSubmit" type="submit">Submit</button>
+      </form>
+
+      <div class="input-hint">
+        <span id="promptHint">Format example...</span>
+        <span class="mono" id="seedTag">Seed: —</span>
+      </div>
+
+      <div id="feedbackArea"></div>
+    </div>
+
+    <div class="small-link-row">
+      <button class="btn btn-ghost btn-sm" id="btnCopyMidLink" type="button">🔗 Copy Challenge Link</button>
+      <button class="btn btn-ghost btn-sm" id="btnAbortDive" type="button">Exit Dive</button>
+    </div>
+  </section>
+
+  <!-- SUMMARY VIEW -->
+  <section id="viewSummary" class="view">
+    <div class="card">
+      <div class="summary-head">
+        <div class="summary-rank" id="summaryRank">Abyssal Diver</div>
+        <div class="summary-score mono" id="summaryScore">0m</div>
+        <div class="summary-sub" id="summarySub">out of 7,000m • Daily Dive</div>
+        <div class="emoji-grid" id="summaryEmoji"></div>
+      </div>
+
+      <div class="summary-actions">
+        <button class="btn btn-primary btn-sm" id="btnShareResults" type="button" style="height:46px;padding:0 20px;">📋 Copy Share Card</button>
+        <button class="btn btn-secondary btn-sm" id="btnCopyRoundLink" type="button" style="height:46px;padding:0 18px;">🔗 Copy Challenge Link</button>
+        <button class="btn btn-ghost btn-sm" id="btnPlayAgain" type="button" style="height:46px;padding:0 16px;">🤿 New Practice</button>
+      </div>
+
+      <!-- Compare with a friend -->
+      <div class="compare-card">
+        <div class="compare-title">🆚 Compare with a Friend</div>
+        <div style="font-size:0.82rem;color:var(--text-muted);margin-bottom:8px;">
+          Paste a friend's PrimeDive share text below to compare depth side-by-side and save them to your local scoreboard.
+        </div>
+        <textarea class="compare-textarea" id="friendPasteInput" placeholder="Paste text like:
+PrimeDive Daily 2026-12-21
+🟦🟩🟨💎⬛🟪🟦
+3,200m / 7,000m"></textarea>
+        <div style="display:flex;gap:8px;margin-top:8px;align-items:center;flex-wrap:wrap;">
+          <input class="seed-input" id="friendNameInput" type="text" placeholder="Friend's name (optional)" style="height:40px;font-family:'Inter',sans-serif;max-width:220px;">
+          <button class="btn btn-secondary btn-sm" id="btnCompareFriend" type="button" style="height:40px;">Compare & Save</button>
+        </div>
+        <div id="compareResult"></div>
+      </div>
+
+      <div class="result-list" id="summaryList"></div>
+    </div>
+  </section>
+
+  <footer>
+    PrimeDive runs 100% in your browser — no accounts, no backend, deterministic rarity scoring.
+  </footer>
+</div>
+
+<!-- STATS / FRIENDS MODAL -->
+<div class="modal-backdrop" id="statsModal" role="dialog" aria-modal="true" aria-labelledby="statsTitle">
+  <div class="modal">
+    <div class="modal-head">
+      <h2 id="statsTitle">🏆 Dive Log & Friends</h2>
+      <button class="icon-btn" id="btnCloseStats" type="button" aria-label="Close">✕</button>
+    </div>
+    <div class="stats-strip" style="margin-top:0;margin-bottom:16px;">
+      <div class="stat-box"><div class="stat-val mono" id="mStreak">0</div><div class="stat-lbl">Streak</div></div>
+      <div class="stat-box"><div class="stat-val mono" id="mBest">0m</div><div class="stat-lbl">Best</div></div>
+      <div class="stat-box"><div class="stat-val mono" id="mPlayed">0</div><div class="stat-lbl">Played</div></div>
+      <div class="stat-box"><div class="stat-val mono" id="mAvg">0m</div><div class="stat-lbl">Avg Depth</div></div>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+      <strong style="font-size:0.9rem;">Saved Friend Comparisons</strong>
+      <button class="btn btn-ghost btn-sm" id="btnClearFriends" type="button" style="height:32px;font-size:0.75rem;padding:0 10px;">Clear</button>
+    </div>
+    <div id="friendsList"></div>
+    <div style="margin-top:16px;font-size:0.86rem;font-weight:700;margin-bottom:6px;">Recent Dives</div>
+    <div id="historyList"></div>
+  </div>
+</div>
+
+<!-- HOW TO PLAY MODAL -->
+<div class="modal-backdrop" id="howModal" role="dialog" aria-modal="true" aria-labelledby="howTitle">
+  <div class="modal">
+    <div class="modal-head">
+      <h2 id="howTitle">🤿 How to Play PrimeDive</h2>
+      <button class="icon-btn" id="btnCloseHow" type="button" aria-label="Close">✕</button>
+    </div>
+    <div style="font-size:0.92rem;line-height:1.6;color:#cbd5e1;">
+      <p style="margin-top:0;">Each dive gives you <strong>7 bounded math prompts</strong> with <strong>30 seconds</strong> on the clock per prompt.</p>
+      <p>Every prompt accepts <em>any</em> mathematically valid answer inside its stated bounds — verified programmatically with exact integer, fraction, and safe expression parsing.</p>
+      <p><strong>Rarity scoring (max 7,000m):</strong></p>
+      <ul style="padding-left:18px;margin:8px 0;">
+        <li>🟦 <strong>100m Common</strong> — the first answer most people blurt out</li>
+        <li>🟩 <strong>250m Uncommon</strong> — solid, slightly less obvious</li>
+        <li>🟨 <strong>500m Rare</strong> — clever pick off the beaten path</li>
+        <li>🟪 <strong>750m Deep Cut</strong> — tricky pattern or sneaky bound</li>
+        <li>💎 <strong>1,000m Legendary</strong> — maximum depth!</li>
+      </ul>
+      <p style="margin-bottom:0;">Use <strong>Daily Dive</strong> to play the exact same 7 prompts as your friends today, or share a <strong>Challenge Link</strong> (<code>?seed=...</code>) to race on a custom round anytime.</p>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ============================================================
+     UTILITIES: Seeded PRNG, Safe Storage, Audio, Toast, Clipboard
+     ============================================================ */
+  const STORAGE_KEY = 'primedive_v1_state';
+  const TIER_INFO = {
+    0:    { depth: 0,    label: 'Miss',      emoji: '⬛', color: '#94a3b8', bg: 'rgba(100,116,139,0.16)', cls: 'miss' },
+    100:  { depth: 100,  label: 'Common',    emoji: '🟦', color: '#38bdf8', bg: 'rgba(56,189,248,0.16)',  cls: 't100' },
+    250:  { depth: 250,  label: 'Uncommon',  emoji: '🟩', color: '#34d399', bg: 'rgba(52,211,153,0.16)',  cls: 't250' },
+    500:  { depth: 500,  label: 'Rare',      emoji: '🟨', color: '#fbbf24', bg: 'rgba(251,191,36,0.16)',  cls: 't500' },
+    750:  { depth: 750,  label: 'Deep Cut',  emoji: '🟪', color: '#a78bfa', bg: 'rgba(167,139,250,0.18)', cls: 't750' },
+    1000: { depth: 1000, label: 'Legendary', emoji: '💎', color: '#f472b6', bg: 'rgba(244,114,182,0.18)', cls: 't1000' }
+  };
+
+  function getLocalDateKey(d = new Date()) {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+
+  function hashSeed(str) {
+    let h = 2166136261 >>> 0;
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return h >>> 0;
+  }
+
+  function mulberry32(a) {
+    return function() {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      let t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+
+  function randomRoomSeed() {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    let out = '';
+    for (let i = 0; i < 6; i++) out += chars[Math.floor(Math.random() * chars.length)];
+    return out;
+  }
+
+  function sanitizeSeed(s) {
+    return String(s || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 20);
+  }
+
+  function buildChallengeUrl(seed) {
+    const clean = sanitizeSeed(seed);
+    try {
+      const proto = window.location.protocol;
+      if (proto === 'http:' || proto === 'https:') {
+        const u = new URL(window.location.href);
+        u.searchParams.set('seed', clean);
+        u.hash = '';
+        return u.toString();
+      }
+    } catch (_) {}
+    return `?seed=${clean}`;
+  }
+
+  function loadStore() {
+    const fallback = {
+      streak: 0,
+      lastDailyDate: null,
+      bestDepth: 0,
+      played: 0,
+      totalDepthSum: 0,
+      muted: false,
+      history: [],
+      friends: [],
+      dailyResults: {}
+    };
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return fallback;
+      const parsed = JSON.parse(raw);
+      return { ...fallback, ...parsed };
+    } catch (_) {
+      return fallback;
+    }
+  }
+
+  let store = loadStore();
+  function saveStore() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(store)); } catch (_) {}
+  }
+
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+  }
+
+  async function copyText(text, okMsg = 'Copied to clipboard!') {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+        showToast(okMsg);
+        return true;
+      }
+    } catch (_) {}
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      if (ok) { showToast(okMsg); return true; }
+    } catch (_) {}
+    showToast('Could not copy automatically — select & copy manually.');
+    return false;
+  }
+
+  /* Subtle Web Audio SFX */
+  let audioCtx = null;
+  function ensureAudio() {
+    if (store.muted) return null;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    } catch (_) { return null; }
+  }
+  function playTone(freq, dur = 0.12, type = 'sine', vol = 0.08, delay = 0) {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    try {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, ctx.currentTime + delay);
+      gain.gain.setValueAtTime(0.0001, ctx.currentTime + delay);
+      gain.gain.exponentialRampToValueAtTime(vol, ctx.currentTime + delay + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + delay + dur);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(ctx.currentTime + delay);
+      osc.stop(ctx.currentTime + delay + dur + 0.02);
+    } catch (_) {}
+  }
+  function sfxTier(depth) {
+    if (depth === 0) { playTone(180, 0.2, 'triangle', 0.08); playTone(140, 0.22, 'sine', 0.06, 0.09); return; }
+    if (depth === 100) { playTone(440, 0.12, 'sine', 0.06); return; }
+    if (depth === 250) { playTone(440, 0.1, 'sine', 0.06); playTone(554, 0.14, 'sine', 0.06, 0.08); return; }
+    if (depth === 500) { playTone(523, 0.1, 'sine', 0.07); playTone(659, 0.12, 'sine', 0.07, 0.07); playTone(784, 0.18, 'sine', 0.07, 0.14); return; }
+    if (depth === 750) { playTone(523, 0.1, 'triangle', 0.07); playTone(659, 0.1, 'triangle', 0.07, 0.07); playTone(784, 0.12, 'triangle', 0.07, 0.14); playTone(988, 0.22, 'sine', 0.07, 0.21); return; }
+    // 1000m Legendary chime
+    [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => playTone(f, 0.24, 'sine', 0.075, i * 0.065));
+  }
+
+  /* ============================================================
+     MATH HELPERS & EXACT RATIONAL ARITHMETIC
+     ============================================================ */
+  function gcd(a, b) {
+    a = a < 0n ? -a : a;
+    b = b < 0n ? -b : b;
+    while (b !== 0n) { const t = a % b; a = b; b = t; }
+    return a;
+  }
+  function mkRat(n, d = 1n) {
+    if (d === 0n) throw new Error('Division by zero');
+    if (d < 0n) { n = -n; d = -d; }
+    const g = gcd(n, d);
+    return { n: n / g, d: d / g };
+  }
+  function ratAdd(a, b) { return mkRat(a.n * b.d + b.n * a.d, a.d * b.d); }
+  function ratSub(a, b) { return mkRat(a.n * b.d - b.n * a.d, a.d * b.d); }
+  function ratMul(a, b) { return mkRat(a.n * b.n, a.d * b.d); }
+  function ratDiv(a, b) { if (b.n === 0n) throw new Error('Division by zero'); return mkRat(a.n * b.d, a.d * b.n); }
+  function ratEq(a, b) { return a.n === b.n && a.d === b.d; }
+  function ratPow(a, b) {
+    if (b.d !== 1n) throw new Error('Non-integer exponent');
+    const exp = Number(b.n);
+    if (!Number.isInteger(exp) || Math.abs(exp) > 12) throw new Error('Exponent out of safe range (max ±12)');
+    if (exp === 0) return mkRat(1n, 1n);
+    const abs = BigInt(Math.abs(exp));
+    if (exp > 0) {
+      const n = a.n ** abs, d = a.d ** abs;
+      if (String(n).length > 18 || String(d).length > 18) throw new Error('Number too large');
+      return mkRat(n, d);
+    }
+    if (a.n === 0n) throw new Error('Division by zero');
+    const n = a.d ** abs, d = a.n ** abs;
+    if (String(n).length > 18 || String(d).length > 18) throw new Error('Number too large');
+    return mkRat(n, d);
+  }
+  function ratFact(a) {
+    if (a.d !== 1n || a.n < 0n || a.n > 10n) throw new Error('Factorial supports integers 0 to 10');
+    let res = 1n;
+    for (let i = 2n; i <= a.n; i++) res *= i;
+    return mkRat(res, 1n);
+  }
+
+  /* Safe recursive-descent arithmetic parser — ZERO eval / Function */
+  function evalSafeExpr(raw) {
+    const cleaned = String(raw || '')
+      .replace(/\s+/g, '')
+      .replace(/×/g, '*')
+      .replace(/·/g, '*')
+      .replace(/÷/g, '/')
+      .replace(/[−–—]/g, '-');
+    if (!cleaned) return { ok: false, error: 'Enter an expression first.' };
+    if (cleaned.length > 64) return { ok: false, error: 'Expression is too long (max 64 characters).' };
+    if (/[^0-9+\-*/^()!.]/.test(cleaned)) {
+      return { ok: false, error: 'Only digits and + − * / ^ ! ( ) are allowed.' };
+    }
+
+    const tokens = [];
+    const numbers = [];
+    let i = 0;
+    while (i < cleaned.length) {
+      const ch = cleaned[i];
+      if (/[0-9.]/.test(ch)) {
+        let j = i;
+        while (j < cleaned.length && /[0-9.]/.test(cleaned[j])) j++;
+        const s = cleaned.slice(i, j);
+        if (!/^\d+(\.\d+)?$/.test(s)) return { ok: false, error: `Invalid number "${s}".` };
+        numbers.push(s);
+        tokens.push({ type: 'NUM', val: s });
+        i = j;
+      } else {
+        tokens.push({ type: 'OP', val: ch });
+        i++;
+      }
+    }
+
+    let pos = 0;
+    const peek = () => tokens[pos];
+    const consume = () => tokens[pos++];
+
+    function parseExpr() {
+      let left = parseTerm();
+      while (peek() && peek().type === 'OP' && (peek().val === '+' || peek().val === '-')) {
+        const op = consume().val;
+        const right = parseTerm();
+        left = op === '+' ? ratAdd(left, right) : ratSub(left, right);
+      }
+      return left;
+    }
+    function parseTerm() {
+      let left = parseUnary();
+      while (peek() && peek().type === 'OP' && (peek().val === '*' || peek().val === '/')) {
+        const op = consume().val;
+        const right = parseUnary();
+        left = op === '*' ? ratMul(left, right) : ratDiv(left, right);
+      }
+      return left;
+    }
+    function parseUnary() {
+      if (peek() && peek().type === 'OP' && peek().val === '-') {
+        consume();
+        const v = parseUnary();
+        return mkRat(-v.n, v.d);
+      }
+      if (peek() && peek().type === 'OP' && peek().val === '+') {
+        consume();
+        return parseUnary();
+      }
+      return parsePower();
+    }
+    function parsePower() {
+      const base = parsePostfix();
+      if (peek() && peek().type === 'OP' && peek().val === '^') {
+        consume();
+        const exp = parseUnary();
+        return ratPow(base, exp);
+      }
+      return base;
+    }
+    function parsePostfix() {
+      let val = parsePrimary();
+      while (peek() && peek().type === 'OP' && peek().val === '!') {
+        consume();
+        val = ratFact(val);
+      }
+      return val;
+    }
+    function parsePrimary() {
+      const tok = peek();
+      if (!tok) throw new Error('Unexpected end of expression');
+      if (tok.type === 'NUM') {
+        consume();
+        if (tok.val.includes('.')) {
+          const [intPart, decPart] = tok.val.split('.');
+          const d = 10n ** BigInt(decPart.length);
+          const n = BigInt(intPart + decPart);
+          return mkRat(n, d);
+        }
+        return mkRat(BigInt(tok.val), 1n);
+      }
+      if (tok.type === 'OP' && tok.val === '(') {
+        consume();
+        const inner = parseExpr();
+        if (!peek() || peek().type !== 'OP' || peek().val !== ')') {
+          throw new Error('Missing closing parenthesis');
+        }
+        consume();
+        return inner;
+      }
+      throw new Error(`Unexpected "${tok.val}"`);
+    }
+
+    try {
+      const value = parseExpr();
+      if (pos !== tokens.length) return { ok: false, error: 'Check your operators or parentheses.' };
+      return { ok: true, value, cleaned, numbers, ops: tokens.filter(t => t.type === 'OP').map(t => t.val) };
+    } catch (e) {
+      return { ok: false, error: e.message || 'Invalid expression.' };
+    }
+  }
+
+  function isPrime(n) {
+    if (!Number.isInteger(n) || n < 2) return false;
+    if (n % 2 === 0) return n === 2;
+    if (n % 3 === 0) return n === 3;
+    for (let i = 5; i * i <= n; i += 6) {
+      if (n % i === 0 || n % (i + 2) === 0) return false;
+    }
+    return true;
+  }
+  function reverseNum(n) { return parseInt(String(n).split('').reverse().join(''), 10); }
+  function digitSum(n) { return String(Math.abs(n)).split('').reduce((s, c) => s + Number(c), 0); }
+  function digitProd(n) { return String(Math.abs(n)).split('').reduce((p, c) => p * Number(c), 1); }
+  function countDivisors(n) {
+    let c = 0;
+    for (let i = 1; i * i <= n; i++) {
+      if (n % i === 0) c += (i * i === n ? 1 : 2);
+    }
+    return c;
+  }
+  function parseStrictInt(raw) {
+    const s = String(raw || '').trim().replace(/,/g, '');
+    if (!/^-?\d+$/.test(s)) return null;
+    const n = Number(s);
+    return Number.isSafeInteger(n) ? n : null;
+  }
+
+  /* ============================================================
+     22 PROGRAMMATIC BOUNDED MATH PROMPTS
+     ============================================================ */
+  const PROMPTS = [
+    // --- CATEGORY A: BOUNDED NUMBER HUNTS (8) ---
+    {
+      id: 'emirp',
+      cat: 'Bounded Number Hunt',
+      text: 'Enter a two-digit prime that stays prime when reversed.',
+      bounds: 'Range: 10–99. Palindromic primes allowed.',
+      hint: 'e.g. 13',
+      legendary: ['79', '97'],
+      validate(raw) {
+        const n = parseStrictInt(raw);
+        if (n === null) return { valid: false, reason: 'Enter a whole number between 10 and 99.' };
+        if (n < 10 || n > 99) return { valid: false, reason: `${n} is outside the 10–99 bound.` };
+        if (!isPrime(n)) return { valid: false, reason: `${n} is not prime.` };
+        const rev = reverseNum(n);
+        if (!isPrime(rev)) return { valid: false, reason: `${n} is prime, but its reverse ${rev} is not.` };
+        const map = { 11: 100, 13: 100, 31: 250, 17: 250, 71: 500, 37: 500, 73: 750, 79: 1000, 97: 1000 };
+        const depth = map[n] || 500;
+        const note = n === 11 ? '11 is the only two-digit palindromic prime, so it’s the first answer most divers pick!' : `${n} reverses to ${rev}, and both are prime (an “emirp” pair).`;
+        return { valid: true, depth, reason: `${n} ↔ ${rev}: both prime!`, insight: note, normalized: String(n) };
+      }
+    },
+    {
+      id: 'six_divisors',
+      cat: 'Bounded Number Hunt',
+      text: 'Enter a whole number under 100 with exactly 6 positive divisors.',
+      bounds: 'Range: 1–99 (counting 1 and the number itself).',
+      hint: 'e.g. 12',
+      legendary: ['68', '92', '98'],
+      validate(raw) {
+        const n = parseStrictInt(raw);
+        if (n === null) return { valid: false, reason: 'Enter a whole number from 1 to 99.' };
+        if (n < 1 || n >= 100) return { valid: false, reason: `${n} is outside the 1–99 bound.` };
+        const c = countDivisors(n);
+        if (c !== 6) return { valid: false, reason: `${n} has ${c} positive divisor${c === 1 ? '' : 's'}, not 6.` };
+        const tiers = {
+          12: 100, 18: 100, 20: 100,
+          28: 250, 32: 250, 50: 250,
+          45: 500, 63: 500, 75: 500, 99: 500,
+          44: 750, 52: 750, 76: 750,
+          68: 1000, 92: 1000, 98: 1000
+        };
+        return {
+          valid: true,
+          depth: tiers[n] || 500,
+          reason: `${n} has exactly 6 positive divisors!`,
+          insight: 'Numbers with 6 divisors always have the prime form p⁵ (like 32) or p²·q (like 98 = 2 × 7²).',
+          normalized: String(n)
+        };
+      }
+    },
+    {
+      id: 'digit_product_24',
+      cat: 'Bounded Number Hunt',
+      text: 'Enter a number under 1,000 whose digits multiply to 24.',
+      bounds: 'Range: 10–999 (all digits multiplied together = 24).',
+      hint: 'e.g. 38',
+      legendary: ['614', '813', '262'],
+      validate(raw) {
+        const n = parseStrictInt(raw);
+        if (n === null) return { valid: false, reason: 'Enter a whole number from 10 to 999.' };
+        if (n < 10 || n >= 1000) return { valid: false, reason: `${n} is outside the 10–999 bound.` };
+        const p = digitProd(n);
+        if (p !== 24) return { valid: false, reason: `The digits of ${n} multiply to ${p}, not 24.` };
+        let depth = 500;
+        if (n < 100) depth = (n === 38 || n === 46) ? 100 : 250;
+        else if (['614', '813', '262', '461', '831', '381'].includes(String(n))) depth = 1000;
+        else if (String(n).includes('1')) depth = 750;
+        else depth = 500;
+        return {
+          valid: true,
+          depth,
+          reason: `${String(n).split('').join(' × ')} = 24!`,
+          insight: 'Three-digit numbers hiding a 1 (like 813) or repeated 2s (like 262) are much rarer than 38 and 46.',
+          normalized: String(n)
+        };
+      }
+    },
+    {
+      id: 'even_digit_square',
+      cat: 'Bounded Number Hunt',
+      text: 'Enter a perfect square under 10,000 made solely of even digits.',
+      bounds: 'Range: 0–9,999. Allowed digits: 0, 2, 4, 6, 8.',
+      hint: 'e.g. 64',
+      legendary: ['4624', '6084', '8464'],
+      validate(raw) {
+        const n = parseStrictInt(raw);
+        if (n === null) return { valid: false, reason: 'Enter a whole number from 0 to 9,999.' };
+        if (n < 0 || n >= 10000) return { valid: false, reason: `${n} is outside 0–9,999.` };
+        const r = Math.round(Math.sqrt(n));
+        if (r * r !== n) return { valid: false, reason: `${n} is not a perfect square.` };
+        if (!/^[02468]+$/.test(String(n))) return { valid: false, reason: `${n} contains an odd digit.` };
+        const map = { 64: 100, 400: 100, 4: 250, 484: 500, 0: 750, 6400: 750, 4624: 1000, 6084: 1000, 8464: 1000 };
+        return {
+          valid: true,
+          depth: map[n] || 750,
+          reason: `${n} = ${r}², and every digit is even!`,
+          insight: 'There are only 9 such squares under 10,000: 0, 4, 64, 400, 484, 4624, 6084, 6400, and 8464.',
+          normalized: String(n)
+        };
+      }
+    },
+    {
+      id: 'harshad_two_digit',
+      cat: 'Bounded Number Hunt',
+      text: 'Enter a two-digit Harshad number (divisible by the sum of its digits).',
+      bounds: 'Range: 11–99. Multiples of 10 (20, 30, …) are excluded.',
+      hint: 'e.g. 18',
+      legendary: ['84', '63', '45'],
+      validate(raw) {
+        const n = parseStrictInt(raw);
+        if (n === null) return { valid: false, reason: 'Enter a whole number from 11 to 99.' };
+        if (n < 11 || n > 99) return { valid: false, reason: `${n} is outside 11–99.` };
+        if (n % 10 === 0) return { valid: false, reason: `Multiples of 10 like ${n} are excluded to avoid easy cheese.` };
+        const ds = digitSum(n);
+        if (n % ds !== 0) return { valid: false, reason: `${n} ÷ ${ds} = ${(n / ds).toFixed(2)}, not an integer.` };
+        const tiers = {
+          12: 100, 18: 100, 24: 100,
+          21: 250, 27: 250, 36: 250,
+          42: 500, 48: 500, 54: 500,
+          72: 750, 81: 750,
+          45: 1000, 63: 1000, 84: 1000
+        };
+        return {
+          valid: true,
+          depth: tiers[n] || 500,
+          reason: `${n} ÷ ${ds} = ${n / ds} (exact integer)!`,
+          insight: 'Every multiple of 9 up to 81 has digit sum 9, while 45 (÷9), 63 (÷9), and especially 84 (÷12) fly under the radar.',
+          normalized: String(n)
+        };
+      }
+    },
+    {
+      id: 'inc_three_digit_prime',
+      cat: 'Bounded Number Hunt',
+      text: 'Enter a three-digit prime whose digits strictly increase left to right.',
+      bounds: 'Range: 100–999 (d₁ < d₂ < d₃, e.g. 127).',
+      hint: 'e.g. 127',
+      legendary: ['467', '479', '569'],
+      validate(raw) {
+        const n = parseStrictInt(raw);
+        if (n === null) return { valid: false, reason: 'Enter a three-digit whole number.' };
+        if (n < 100 || n > 999) return { valid: false, reason: `${n} is outside 100–999.` };
+        const [a, b, c] = String(n).split('').map(Number);
+        if (!(a < b && b < c)) return { valid: false, reason: `Digits of ${n} are not strictly increasing.` };
+        if (!isPrime(n)) return { valid: false, reason: `${n} is not prime.` };
+        let depth = 500;
+        if ([127, 137, 129].includes(n)) depth = 100;
+        else if (n < 200) depth = 250;
+        else if (n < 360) depth = 500;
+        else if (n >= 467) depth = 1000;
+        else depth = 750;
+        return {
+          valid: true,
+          depth,
+          reason: `${n} is prime with ${a} < ${b} < ${c}!`,
+          insight: 'Most players stay in the 100s — jumping into the 300s, 400s, or 569 hits maximum depth.',
+          normalized: String(n)
+        };
+      }
+    },
+    {
+      id: 'mult7_dsum10',
+      cat: 'Bounded Number Hunt',
+      text: 'Enter a multiple of 7 under 500 whose digits sum to 10.',
+      bounds: 'Range: 1–499.',
+      hint: 'e.g. 28',
+      legendary: ['343', '406', '217'],
+      validate(raw) {
+        const n = parseStrictInt(raw);
+        if (n === null) return { valid: false, reason: 'Enter a whole number from 1 to 499.' };
+        if (n < 1 || n >= 500) return { valid: false, reason: `${n} is outside 1–499.` };
+        if (n % 7 !== 0) return { valid: false, reason: `${n} is not divisible by 7.` };
+        const ds = digitSum(n);
+        if (ds !== 10) return { valid: false, reason: `Digits of ${n} sum to ${ds}, not 10.` };
+        const tiers = { 28: 100, 91: 250, 154: 500, 280: 500, 217: 1000, 343: 1000, 406: 1000 };
+        return {
+          valid: true,
+          depth: tiers[n] || 750,
+          reason: `${n} = 7 × ${n / 7} and digit sum = 10!`,
+          insight: '343 is even 7³ itself — a classic hidden treasure inside the 1–499 bound.',
+          normalized: String(n)
+        };
+      }
+    },
+    {
+      id: 'odd_composite_235',
+      cat: 'Bounded Number Hunt',
+      text: 'Enter a composite number between 10 and 200 NOT divisible by 2, 3, or 5.',
+      bounds: 'Range: 10–200. Must NOT be prime.',
+      hint: 'e.g. 49',
+      legendary: ['161', '187', '133'],
+      validate(raw) {
+        const n = parseStrictInt(raw);
+        if (n === null) return { valid: false, reason: 'Enter a whole number from 10 to 200.' };
+        if (n < 10 || n > 200) return { valid: false, reason: `${n} is outside 10–200.` };
+        if (n % 2 === 0 || n % 3 === 0 || n % 5 === 0) return { valid: false, reason: `${n} is divisible by 2, 3, or 5.` };
+        if (isPrime(n)) return { valid: false, reason: `${n} is prime — it needs to be composite!` };
+        let f = 7;
+        for (let i = 7; i * i <= n; i += 2) { if (n % i === 0) { f = i; break; } }
+        const tiers = { 49: 100, 77: 250, 91: 250, 121: 500, 143: 500, 119: 750, 169: 750, 133: 1000, 161: 1000, 187: 1000 };
+        return {
+          valid: true,
+          depth: tiers[n] || 750,
+          reason: `${n} = ${f} × ${n / f} (composite, avoids 2, 3, 5)!`,
+          insight: 'Numbers like 119, 133, 161, and 187 look stubbornly prime until you test 7 or 11.',
+          normalized: String(n)
+        };
+      }
+    },
+
+    // --- CATEGORY B: EXPRESSION BUILDERS (7) ---
+    {
+      id: 'expr_24_fours',
+      cat: 'Expression Builder',
+      text: 'Build an expression equal to 24 using ONLY the digit 4.',
+      bounds: 'Use 1 to 6 fours (concatenation like 44 allowed). No other digits. Ops: + - * / ^ ! ( )',
+      hint: 'e.g. 4*4+4+4',
+      legendary: ['44-4*4-4', '(44+4)/((4+4)/4)'],
+      validate(raw) {
+        const res = evalSafeExpr(raw);
+        if (!res.ok) return { valid: false, reason: res.error };
+        const digits = res.cleaned.replace(/[^0-9]/g, '');
+        if (!digits || /[^4]/.test(digits)) return { valid: false, reason: 'Use ONLY the digit 4 (no other digits).' };
+        if (digits.length > 6) return { valid: false, reason: `Used ${digits.length} fours — maximum allowed is 6.` };
+        if (!ratEq(res.value, mkRat(24n, 1n))) {
+          return { valid: false, reason: `Your expression equals ${Number(res.value.n) / Number(res.value.d)}, not 24.` };
+        }
+        const count = digits.length;
+        let depth = 250;
+        if (/^4\*4\+4\+4$/.test(res.cleaned) || /^4\+4\+4\*4$/.test(res.cleaned)) depth = 100;
+        else if (res.cleaned === '4!' || res.cleaned === '4!+4-4') depth = 250;
+        else if (res.cleaned.includes('44') && count <= 5) depth = 1000;
+        else if (res.cleaned.includes('44')) depth = 1000;
+        else if (count === 5) depth = 500;
+        else if (count === 6 && (res.cleaned.includes('/') || res.cleaned.includes('^') || res.cleaned.includes('!'))) depth = 750;
+        else if (count === 6) depth = 250;
+        else depth = 500;
+        return {
+          valid: true,
+          depth,
+          reason: `${res.cleaned} = 24 (${count} four${count === 1 ? '' : 's'})!`,
+          insight: 'Concatenating 44 unlocks sneaky shortcuts like 44−4×4−4 that most players completely miss.',
+          normalized: res.cleaned
+        };
+      }
+    },
+    {
+      id: 'frac_sum_5_6',
+      cat: 'Expression Builder',
+      text: 'Write two distinct positive proper fractions that sum to 5/6.',
+      bounds: 'Format: a/b + c/d. Denominators 2–11 (strictly under 12). Unreduced forms allowed!',
+      hint: 'e.g. 1/2 + 1/3',
+      legendary: ['2/4 + 3/9', '4/8 + 3/9'],
+      validate(raw) {
+        const s = String(raw || '').replace(/\s+/g, '');
+        const m = s.match(/^(\d+)\/(\d+)\+(\d+)\/(\d+)$/);
+        if (!m) return { valid: false, reason: 'Use the format a/b + c/d (two positive fractions).' };
+        const [a, b, c, d] = m.slice(1).map(Number);
+        if (b < 2 || b >= 12 || d < 2 || d >= 12) return { valid: false, reason: 'Both denominators must be between 2 and 11.' };
+        if (a <= 0 || a >= b || c <= 0 || c >= d) return { valid: false, reason: 'Both fractions must be positive proper fractions (0 < num < den).' };
+        if (a === c && b === d) return { valid: false, reason: 'The two fractions must be distinct.' };
+        const sum = ratAdd(mkRat(BigInt(a), BigInt(b)), mkRat(BigInt(c), BigInt(d)));
+        if (!ratEq(sum, mkRat(5n, 6n))) {
+          return { valid: false, reason: `${a}/${b} + ${c}/${d} = ${sum.n}/${sum.d}, not 5/6.` };
+        }
+        const pair = [`${a}/${b}`, `${c}/${d}`].sort().join('+');
+        const eqSame = ratEq(mkRat(BigInt(a), BigInt(b)), mkRat(BigInt(c), BigInt(d)));
+        let depth = 500;
+        if (pair === '1/2+1/3') depth = 100;
+        else if (pair === '1/6+2/3') depth = 250;
+        else if (gcd(BigInt(a), BigInt(b)) > 1n && gcd(BigInt(c), BigInt(d)) > 1n) depth = 1000;
+        else if (eqSame) depth = 750;
+        else depth = 750;
+        return {
+          valid: true,
+          depth,
+          reason: `${a}/${b} + ${c}/${d} = 5/6!`,
+          insight: 'Because unreduced fractions are allowed, clever pairs like 2/4 + 3/9 or 4/8 + 1/3 earn deep points.',
+          normalized: `${a}/${b} + ${c}/${d}`
+        };
+      }
+    },
+    {
+      id: 'expr_12_threes',
+      cat: 'Expression Builder',
+      text: 'Build an expression equal to 12 using ONLY the digit 3.',
+      bounds: 'Use 2 to 5 threes (concatenation like 33 allowed). Ops: + - * / ^ ! ( )',
+      hint: 'e.g. 3*3+3',
+      legendary: ['(33+3)/3', '3^3/3+3'],
+      validate(raw) {
+        const res = evalSafeExpr(raw);
+        if (!res.ok) return { valid: false, reason: res.error };
+        const digits = res.cleaned.replace(/[^0-9]/g, '');
+        if (!digits || /[^3]/.test(digits)) return { valid: false, reason: 'Use ONLY the digit 3.' };
+        if (digits.length < 2 || digits.length > 5) return { valid: false, reason: `Use between 2 and 5 threes (you used ${digits.length}).` };
+        if (!ratEq(res.value, mkRat(12n, 1n))) {
+          return { valid: false, reason: `Your expression equals ${Number(res.value.n) / Number(res.value.d)}, not 12.` };
+        }
+        let depth = 500;
+        if (res.cleaned === '3+3+3+3' || res.cleaned === '3*3+3' || res.cleaned === '3+3*3') depth = 100;
+        else if (res.cleaned.includes('33') || res.cleaned.includes('^')) depth = 1000;
+        else if (res.cleaned.includes('!')) depth = 750;
+        else if (res.cleaned.includes('/')) depth = 500;
+        else depth = 250;
+        return {
+          valid: true,
+          depth,
+          reason: `${res.cleaned} = 12 (${digits.length} threes)!`,
+          insight: 'Using exponents like 3^3/3+3 or concatenation like (33+3)/3 plunges way past 3+3+3+3.',
+          normalized: res.cleaned
+        };
+      }
+    },
+    {
+      id: 'two_primes_sum_100',
+      cat: 'Expression Builder',
+      text: 'Enter two distinct prime numbers that sum to 100.',
+      bounds: 'Format: p + q (both prime, p ≠ q, p + q = 100).',
+      hint: 'e.g. 47 + 53',
+      legendary: ['41 + 59', '29 + 71'],
+      validate(raw) {
+        const s = String(raw || '').replace(/\s+/g, '');
+        const m = s.match(/^(\d+)\+(\d+)$/);
+        if (!m) return { valid: false, reason: 'Enter two primes separated by +, like 47 + 53.' };
+        const a = Number(m[1]), b = Number(m[2]);
+        if (a === b) return { valid: false, reason: 'The two primes must be distinct.' };
+        if (!isPrime(a)) return { valid: false, reason: `${a} is not prime.` };
+        if (!isPrime(b)) return { valid: false, reason: `${b} is not prime.` };
+        if (a + b !== 100) return { valid: false, reason: `${a} + ${b} = ${a + b}, not 100.` };
+        const lo = Math.min(a, b);
+        const tiers = { 47: 100, 3: 250, 11: 500, 17: 750, 29: 1000, 41: 1000 };
+        return {
+          valid: true,
+          depth: tiers[lo] || 500,
+          reason: `${a} + ${b} = 100 (Goldbach pair)!`,
+          insight: 'There are exactly 6 Goldbach prime pairs summing to 100: (3,97), (11,89), (17,83), (29,71), (41,59), and (47,53).',
+          normalized: `${a} + ${b}`
+        };
+      }
+    },
+    {
+      id: 'expr_10_nines',
+      cat: 'Expression Builder',
+      text: 'Build an expression equal to 10 using ONLY the digit 9.',
+      bounds: 'Use 2 to 5 nines (concatenation like 99 allowed). Ops: + - * / ^ ( )',
+      hint: 'e.g. 9+9/9',
+      legendary: ['99/9-9/9', '(9*9+9)/9'],
+      validate(raw) {
+        const res = evalSafeExpr(raw);
+        if (!res.ok) return { valid: false, reason: res.error };
+        const digits = res.cleaned.replace(/[^0-9]/g, '');
+        if (!digits || /[^9]/.test(digits)) return { valid: false, reason: 'Use ONLY the digit 9.' };
+        if (digits.length < 2 || digits.length > 5) return { valid: false, reason: `Use 2 to 5 nines (you used ${digits.length}).` };
+        if (!ratEq(res.value, mkRat(10n, 1n))) {
+          return { valid: false, reason: `Your expression equals ${Number(res.value.n) / Number(res.value.d)}, not 10.` };
+        }
+        let depth = 500;
+        if (res.cleaned === '9+9/9' || res.cleaned === '9/9+9') depth = 100;
+        else if (res.cleaned === '(99-9)/9') depth = 250;
+        else if (res.cleaned.includes('99') && digits.length === 5) depth = 1000;
+        else if (res.cleaned.includes('*') || res.cleaned.includes('^')) depth = 1000;
+        else if (digits.length >= 4) depth = 750;
+        else depth = 500;
+        return {
+          valid: true,
+          depth,
+          reason: `${res.cleaned} = 10 (${digits.length} nines)!`,
+          insight: '9+9/9 is instant, while (9*9+9)/9 and 99/9−9/9 take more lateral thinking.',
+          normalized: res.cleaned
+        };
+      }
+    },
+    {
+      id: 'expr_15_distinct',
+      cat: 'Expression Builder',
+      text: 'Build an expression equal to 15 using 3 distinct integers from 1 to 9.',
+      bounds: 'Exactly 3 separate single-digit numbers (1–9, all different). Ops: + - * / ^ ( )',
+      hint: 'e.g. 9+4+2',
+      legendary: ['2^4-1', '9*5/3'],
+      validate(raw) {
+        const res = evalSafeExpr(raw);
+        if (!res.ok) return { valid: false, reason: res.error };
+        if (res.numbers.length !== 3) return { valid: false, reason: `Use exactly 3 separate numbers (found ${res.numbers.length}).` };
+        const nums = res.numbers.map(Number);
+        if (nums.some(x => !Number.isInteger(x) || x < 1 || x > 9)) {
+          return { valid: false, reason: 'Every number must be an integer from 1 to 9.' };
+        }
+        if (new Set(nums).size !== 3) return { valid: false, reason: 'All 3 integers must be distinct.' };
+        if (!ratEq(res.value, mkRat(15n, 1n))) {
+          return { valid: false, reason: `Your expression equals ${Number(res.value.n) / Number(res.value.d)}, not 15.` };
+        }
+        const ops = new Set(res.ops);
+        let depth = 100;
+        if (ops.has('^')) depth = 1000;
+        else if (ops.has('/')) depth = 1000;
+        else if (ops.has('*') && ops.has('-')) depth = 750;
+        else if (ops.has('*')) depth = 500;
+        else if (ops.has('-')) depth = 250;
+        else depth = 100;
+        return {
+          valid: true,
+          depth,
+          reason: `${res.cleaned} = 15 with {${nums.join(', ')}}!`,
+          insight: 'Pure addition is 100m — adding division or exponents like 9*5/3 or 2^4-1 reaches 1,000m!',
+          normalized: res.cleaned
+        };
+      }
+    },
+    {
+      id: 'expr_100_12345',
+      cat: 'Expression Builder',
+      text: 'Build an expression equal to 100 using digits from 1 to 5 (each at most once).',
+      bounds: 'Only digits 1–5; each digit may appear at most once. Concatenation allowed.',
+      hint: 'e.g. 4*(3+2)*5',
+      legendary: ['5^2*4', '(1+3)*25'],
+      validate(raw) {
+        const res = evalSafeExpr(raw);
+        if (!res.ok) return { valid: false, reason: res.error };
+        const digits = res.cleaned.replace(/[^0-9]/g, '');
+        if (!digits || /[^1-5]/.test(digits)) return { valid: false, reason: 'Use only the digits 1, 2, 3, 4, and 5.' };
+        if (new Set(digits.split('')).size !== digits.length) return { valid: false, reason: 'Each digit (1–5) may be used at most once.' };
+        if (!ratEq(res.value, mkRat(100n, 1n))) {
+          return { valid: false, reason: `Your expression equals ${Number(res.value.n) / Number(res.value.d)}, not 100.` };
+        }
+        let depth = 500;
+        if (res.cleaned.includes('^')) depth = 1000;
+        else if (res.cleaned.includes('25') && res.cleaned.includes('+')) depth = 1000;
+        else if (digits.length === 3) depth = 750;
+        else if (res.cleaned.includes('25') || res.cleaned.includes('52')) depth = 250;
+        else if (digits.length === 5) depth = 750;
+        else depth = 500;
+        return {
+          valid: true,
+          depth,
+          reason: `${res.cleaned} = 100 (digits: ${digits})!`,
+          insight: 'Only 3 digits needed for 5^2*4 or 4*25 — using exponents or creative sums pushes you deeper.',
+          normalized: res.cleaned
+        };
+      }
+    },
+
+    // --- CATEGORY C: EVERYDAY MATH TRAPS (7) ---
+    {
+      id: 'clock_sum_15',
+      cat: 'Everyday Math Trap',
+      text: 'Enter a valid 24-hour clock time whose digits sum to 15.',
+      bounds: 'Format: HH:MM (00:00–23:59). Use leading zero if needed.',
+      hint: 'e.g. 06:09',
+      legendary: ['23:55', '17:34'],
+      validate(raw) {
+        const s = String(raw || '').trim();
+        const m = s.match(/^(\d{2}):(\d{2})$/);
+        if (!m) return { valid: false, reason: 'Use 24-hour HH:MM format (e.g. 06:09 or 19:50).' };
+        const h = Number(m[1]), min = Number(m[2]);
+        if (h < 0 || h > 23 || min < 0 || min > 59) return { valid: false, reason: `${s} is not a valid 24-hour clock time.` };
+        const ds = s.replace(':', '').split('').reduce((a, b) => a + Number(b), 0);
+        if (ds !== 15) return { valid: false, reason: `Digits of ${s} sum to ${ds}, not 15.` };
+        let depth = 500;
+        if (s === '06:09' || s === '07:08' || s === '08:07' || s === '09:06') depth = 100;
+        else if (h >= 20 && min >= 50) depth = 1000;
+        else if (h >= 12 && min % 10 !== 0 && min >= 10) depth = 750;
+        else if (min === 0 || s.includes('0')) depth = 250;
+        else depth = 500;
+        if (s === '17:34' || s === '23:55' || s === '19:23') depth = 1000;
+        return {
+          valid: true,
+          depth,
+          reason: `${s} → ${s.replace(':', '').split('').join('+')} = 15!`,
+          insight: 'Zero-padded morning times like 06:09 are common; late-night times like 23:55 hit Legendary.',
+          normalized: s
+        };
+      }
+    },
+    {
+      id: 'triangle_sides',
+      cat: 'Everyday Math Trap',
+      text: 'Enter three distinct integer side lengths that form a right-angled triangle (Pythagorean triple).',
+      bounds: 'Format: a, b, c. All integers from 1 to 30 (a² + b² = c²).',
+      hint: 'e.g. 3, 4, 5',
+      legendary: ['7, 24, 25', '20, 21, 29'],
+      validate(raw) {
+        const parts = String(raw || '').split(/[,\s]+/).filter(Boolean);
+        if (parts.length !== 3) return { valid: false, reason: 'Enter 3 integers separated by commas, like 3, 4, 5.' };
+        const nums = parts.map(p => (/^\d+$/.test(p) ? Number(p) : NaN));
+        if (nums.some(n => !Number.isInteger(n) || n < 1 || n > 30)) {
+          return { valid: false, reason: 'Each side length must be an integer from 1 to 30.' };
+        }
+        if (new Set(nums).size !== 3) return { valid: false, reason: 'All three side lengths must be distinct.' };
+        const [a, b, c] = [...nums].sort((x, y) => x - y);
+        if (a + b <= c) {
+          return { valid: false, reason: `${a} + ${b} = ${a + b} ≤ ${c} — fails the triangle inequality!` };
+        }
+        if (a * a + b * b !== c * c) {
+          return { valid: false, reason: `${a}² + ${b}² = ${a * a + b * b}, not ${c}² (${c * c}) — not a right-angled triangle.` };
+        }
+        const g = Number(gcd(gcd(BigInt(a), BigInt(b)), BigInt(c)));
+        const isPrimitive = g === 1;
+        const key = `${a},${b},${c}`;
+        const tiers = {
+          '3,4,5': 100,
+          '6,8,10': 100,
+          '9,12,15': 250,
+          '12,16,20': 250,
+          '15,20,25': 250,
+          '5,12,13': 500,
+          '10,24,26': 500,
+          '18,24,30': 500,
+          '8,15,17': 750,
+          '7,24,25': 1000,
+          '20,21,29': 1000
+        };
+        const depth = tiers[key] || (isPrimitive ? 750 : 250);
+        const kind = isPrimitive ? 'primitive Pythagorean triple' : `${g}× scaled multiple of (${a / g}, ${b / g}, ${c / g})`;
+        return {
+          valid: true,
+          depth,
+          reason: `${a}² + ${b}² = ${c}² (${a * a} + ${b * b} = ${c * c}) — ${kind}!`,
+          insight: 'Classic (3, 4, 5) and (6, 8, 10) stay shallow at 100m. Less obvious primitives like (8, 15, 17), (7, 24, 25), and (20, 21, 29) plunge deepest!',
+          normalized: `${a}, ${b}, ${c}`
+        };
+      }
+    },
+    {
+      id: 'polygon_angle',
+      cat: 'Everyday Math Trap',
+      text: 'Enter the side count (n) of a regular polygon with an exact integer interior angle.',
+      bounds: 'Range: 3–20 sides.',
+      hint: 'e.g. 6 (hexagon = 120°)',
+      legendary: ['18', '15'],
+      validate(raw) {
+        const n = parseStrictInt(raw);
+        if (n === null) return { valid: false, reason: 'Enter a whole number of sides from 3 to 20.' };
+        if (n < 3 || n > 20) return { valid: false, reason: `${n} is outside the 3–20 side bound.` };
+        if (360 % n !== 0) {
+          const ang = (180 * (n - 2)) / n;
+          return { valid: false, reason: `A regular ${n}-gon has angle ${ang.toFixed(2)}° (not an integer).` };
+        }
+        const ang = 180 - 360 / n;
+        const tiers = { 3: 100, 4: 100, 6: 100, 5: 250, 8: 250, 10: 250, 12: 250, 9: 500, 20: 500, 15: 1000, 18: 1000 };
+        return {
+          valid: true,
+          depth: tiers[n] || 500,
+          reason: `Regular ${n}-gon → interior angle ${ang}°!`,
+          insight: 'A regular n-gon has an integer interior angle whenever n divides 360 (15-gon = 156°, 18-gon = 160°).',
+          normalized: `${n} sides (${ang}°)`
+        };
+      }
+    },
+    {
+      id: 'clock_angle_150',
+      cat: 'Everyday Math Trap',
+      text: 'Enter a 12-hour analog clock time where the hands are at least 150° apart.',
+      bounds: 'Format: H:MM (1:00–12:55, minutes multiple of 5). Hour hand moves 0.5°/min!',
+      hint: 'e.g. 6:00 (180°)',
+      legendary: ['2:45', '8:10'],
+      validate(raw) {
+        const s = String(raw || '').trim();
+        const m = s.match(/^(\d{1,2}):(\d{2})$/);
+        if (!m) return { valid: false, reason: 'Use 12-hour H:MM format (e.g. 6:00 or 2:45).' };
+        const h = Number(m[1]), min = Number(m[2]);
+        if (h < 1 || h > 12 || min < 0 || min > 59 || min % 5 !== 0) {
+          return { valid: false, reason: 'Use hour 1–12 and minutes as a multiple of 5 (00, 05, …, 55).' };
+        }
+        const hourAng = (h % 12) * 30 + min * 0.5;
+        const minAng = min * 6;
+        const diff = Math.abs(hourAng - minAng);
+        const angle = Math.min(diff, 360 - diff);
+        if (angle < 150) {
+          return { valid: false, reason: `At ${h}:${String(min).padStart(2, '0')}, the hands are ${angle}° apart (needs ≥ 150°).` };
+        }
+        let depth = 500;
+        if ((h === 6 && min === 0) || (h === 12 && min === 30)) depth = 100;
+        else if (min === 0) depth = 250;
+        else if (angle === 172.5 || angle === 175) depth = 1000;
+        else if (min % 10 !== 0) depth = 750;
+        else depth = 500;
+        return {
+          valid: true,
+          depth,
+          reason: `${h}:${String(min).padStart(2, '0')} → ${angle}° between hands!`,
+          insight: 'Because the hour hand creeps 0.5° every minute, 2:45 is 172.5° and 8:10 is a huge 175°.',
+          normalized: `${h}:${String(min).padStart(2, '0')} (${angle}°)`
+        };
+      }
+    },
+    {
+      id: 'date_sum_15',
+      cat: 'Everyday Math Trap',
+      text: 'Enter a valid calendar date in 2026 whose digits sum to 15.',
+      bounds: 'Format: MM/DD (real 2026 calendar date; Feb has 28 days).',
+      hint: 'e.g. 06/09',
+      legendary: ['04/29', '05/28'],
+      validate(raw) {
+        const s = String(raw || '').trim();
+        const m = s.match(/^(\d{2})\/(\d{2})$/);
+        if (!m) return { valid: false, reason: 'Use MM/DD format with leading zeros (e.g. 06/09).' };
+        const mo = Number(m[1]), da = Number(m[2]);
+        const days = [0, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+        if (mo < 1 || mo > 12 || da < 1 || da > days[mo]) {
+          return { valid: false, reason: `${s} is not a valid calendar date in 2026.` };
+        }
+        const ds = s.replace('/', '').split('').reduce((a, b) => a + Number(b), 0);
+        if (ds !== 15) return { valid: false, reason: `Digits of ${s} sum to ${ds}, not 15.` };
+        const tiers = {
+          '06/09': 100, '09/06': 100, '07/08': 250, '08/07': 250,
+          '09/15': 500, '09/24': 500, '08/16': 500, '07/17': 500,
+          '08/25': 750, '07/26': 750, '06/18': 750, '06/27': 750, '05/19': 750,
+          '04/29': 1000, '05/28': 1000
+        };
+        return {
+          valid: true,
+          depth: tiers[s] || 500,
+          reason: `${s} is valid in 2026 and its digits sum to 15!`,
+          insight: 'Spring dates like 04/29 (0+4+2+9) and 05/28 rarely occur to players before summer/fall dates.',
+          normalized: s
+        };
+      }
+    },
+    {
+      id: 'coins_75',
+      cat: 'Everyday Math Trap',
+      text: 'Make 75¢ using US coins with AT MOST 10 coins total.',
+      bounds: 'Q=25¢, D=10¢, N=5¢, P=1¢. Example format: 2Q 2D 1N (max 10 coins).',
+      hint: 'e.g. 3Q',
+      legendary: ['2Q 1D 2N 5P', '2Q 2D 5P'],
+      validate(raw) {
+        const s = String(raw || '').toUpperCase().replace(/,/g, ' ').trim();
+        if (!s) return { valid: false, reason: 'Enter coin counts like 3Q or 2Q 2D 1N.' };
+        const re = /(\d+)\s*([QDNP])/g;
+        let match, consumed = 0;
+        const counts = { Q: 0, D: 0, N: 0, P: 0 };
+        while ((match = re.exec(s)) !== null) {
+          counts[match[2]] += Number(match[1]);
+          consumed += match[0].length;
+        }
+        const stripped = s.replace(/\s+/g, '');
+        if (consumed === 0 || stripped.replace(/(\d+[QDNP])/g, '').length > 0) {
+          return { valid: false, reason: 'Use only Q, D, N, P counts (like 2Q 2D 1N).' };
+        }
+        const totalCents = counts.Q * 25 + counts.D * 10 + counts.N * 5 + counts.P;
+        const totalCoins = counts.Q + counts.D + counts.N + counts.P;
+        if (totalCoins > 10) return { valid: false, reason: `Used ${totalCoins} coins — max allowed is 10.` };
+        if (totalCents !== 75) return { valid: false, reason: `That totals ${totalCents}¢, not 75¢.` };
+        const usedKinds = Object.values(counts).filter(v => v > 0).length;
+        let depth = 100;
+        if (counts.Q === 3 && totalCoins === 3) depth = 100;
+        else if (usedKinds === 2) depth = 250;
+        else if (usedKinds === 4 && totalCoins === 10) depth = 1000;
+        else if (usedKinds === 4) depth = 750;
+        else if (counts.P > 0 && totalCoins >= 9) depth = 1000;
+        else if (counts.P > 0) depth = 750;
+        else depth = 500;
+        const label = Object.entries(counts).filter(([,v]) => v > 0).map(([k,v]) => `${v}${k}`).join(' ');
+        return {
+          valid: true,
+          depth,
+          reason: `${label} = 75¢ using ${totalCoins} coin${totalCoins === 1 ? '' : 's'}!`,
+          insight: 'Packing all 4 denominations right up against the 10-coin limit (like 2Q 1D 2N 5P) hits 1,000m.',
+          normalized: label
+        };
+      }
+    },
+    {
+      id: 'temp_f_mult5',
+      cat: 'Everyday Math Trap',
+      text: 'Enter an integer Celsius temperature where Fahrenheit is a multiple of 5.',
+      bounds: 'Range: −40°C to 100°C. Formula: F = 1.8·C + 32.',
+      hint: 'e.g. 10 (50°F)',
+      legendary: ['35', '85'],
+      validate(raw) {
+        const c = parseStrictInt(raw);
+        if (c === null) return { valid: false, reason: 'Enter a whole-number Celsius temperature.' };
+        if (c < -40 || c > 100) return { valid: false, reason: `${c}°C is outside the −40°C to 100°C bound.` };
+        const f10 = c * 18 + 320;
+        if (f10 % 50 !== 0) {
+          const f = f10 / 10;
+          return { valid: false, reason: `${c}°C = ${f}°F, which is not a multiple of 5°F.` };
+        }
+        const f = f10 / 10;
+        const tiers = { 10: 100, '-40': 250, 60: 500, '-15': 750, 35: 1000, 85: 1000 };
+        return {
+          valid: true,
+          depth: tiers[String(c)] || 500,
+          reason: `${c}°C = ${f}°F (exact multiple of 5)!`,
+          insight: 'Only 6 integers in [−40, 100] work: −40, −15, 10, 35, 60, and 85°C (stepping by 25°C / 45°F).',
+          normalized: `${c}°C (${f}°F)`
+        };
+      }
+    }
+  ];
+
+  /* Pick 7 balanced prompts deterministically from a seed */
+  function selectRoundPrompts(seedStr) {
+    const rng = mulberry32(hashSeed(seedStr));
+    const shuffle = arr => {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    };
+    const hunts = shuffle(PROMPTS.filter(p => p.cat === 'Bounded Number Hunt'));
+    const exprs = shuffle(PROMPTS.filter(p => p.cat === 'Expression Builder'));
+    const traps = shuffle(PROMPTS.filter(p => p.cat === 'Everyday Math Trap'));
+    // 3 Hunts, 2 Expressions, 2 Traps = 7 prompts per round, shuffled order
+    const picked = [...hunts.slice(0, 3), ...exprs.slice(0, 2), ...traps.slice(0, 2)];
+    return shuffle(picked);
+  }
+
+  /* ============================================================
+     GAME STATE
+     ============================================================ */
+  const PROMPT_TIME = 30;
+  let game = null;
+  let timerRaf = null;
+  let lastWarnSec = -1;
+
+  const $ = id => document.getElementById(id);
+
+  function showView(id) {
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    $(id).classList.add('active');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function updateHomeUI() {
+    const today = getLocalDateKey();
+    $('dailyBadge').textContent = `📅 Daily Dive • ${today}`;
+    $('homeStreak').textContent = store.streak;
+    $('homeBest').textContent = `${store.bestDepth.toLocaleString()}m`;
+    $('homePlayed').textContent = store.played;
+    $('homePool').textContent = PROMPTS.length;
+    $('btnMute').textContent = store.muted ? '🔇' : '🔊';
+
+    const dailyDone = store.dailyResults && store.dailyResults[today];
+    $('dailyMeta').textContent = dailyDone
+      ? `Completed today: ${dailyDone.total.toLocaleString()}m — replay for fun`
+      : 'Same 7 prompts for everyone today';
+  }
+
+  function startDive(mode, seedStr) {
+    const cleanSeed = sanitizeSeed(seedStr || (mode === 'daily' ? `DAILY-${getLocalDateKey()}` : randomRoomSeed()));
+    const prompts = selectRoundPrompts(cleanSeed);
+    game = {
+      mode, // 'daily' | 'challenge' | 'practice'
+      seed: cleanSeed,
+      dateKey: getLocalDateKey(),
+      prompts,
+      index: 0,
+      results: [],
+      totalDepth: 0,
+      locked: false,
+      startTime: 0,
+      timeLeft: PROMPT_TIME
+    };
+    $('gameModeLabel').textContent = mode === 'daily' ? `Daily Dive (${game.dateKey})` : mode === 'challenge' ? 'Challenge Dive' : 'Practice Dive';
+    $('seedTag').textContent = `Seed: ${cleanSeed}`;
+    showView('viewGame');
+    renderPrompt();
+  }
+
+  function stopTimer() {
+    if (timerRaf) { cancelAnimationFrame(timerRaf); timerRaf = null; }
+  }
+
+  function renderProgressDots() {
+    const wrap = $('progressDots');
+    wrap.innerHTML = '';
+    for (let i = 0; i < 7; i++) {
+      const d = document.createElement('div');
+      d.className = 'p-dot';
+      if (i < game.results.length) {
+        d.classList.add(TIER_INFO[game.results[i].depth].cls);
+      } else if (i === game.index && !game.locked) {
+        d.classList.add('current');
+      }
+      wrap.appendChild(d);
+    }
+  }
+
+  function renderPrompt() {
+    stopTimer();
+    const p = game.prompts[game.index];
+    game.locked = false;
+    game.startTime = performance.now();
+    game.timeLeft = PROMPT_TIME;
+    lastWarnSec = -1;
+
+    $('gameCounter').textContent = `${game.index + 1} / 7`;
+    $('gameDepthTotal').textContent = `⚓ ${game.totalDepth.toLocaleString()}m`;
+    $('promptCat').textContent = p.cat;
+    $('promptText').textContent = p.text;
+    $('promptBounds').textContent = p.bounds;
+    $('promptHint').textContent = p.hint;
+    $('feedbackArea').innerHTML = '';
+
+    const inp = $('answerInput');
+    inp.value = '';
+    inp.disabled = false;
+    inp.placeholder = p.hint.replace(/^e\.g\.\s*/i, 'Try e.g. ');
+    $('btnSubmit').disabled = false;
+
+    renderProgressDots();
+    updateTimerUI(PROMPT_TIME);
+
+    // Focus input smoothly on desktop
+    setTimeout(() => { try { inp.focus({ preventScroll: true }); } catch (_) {} }, 60);
+
+    function tick(now) {
+      if (!game || game.locked) return;
+      const elapsed = (now - game.startTime) / 1000;
+      const left = Math.max(0, PROMPT_TIME - elapsed);
+      game.timeLeft = left;
+      updateTimerUI(left);
+      if (left <= 6 && left > 0) {
+        const s = Math.ceil(left);
+        if (s !== lastWarnSec) {
+          lastWarnSec = s;
+          playTone(620, 0.05, 'sine', 0.045);
+        }
+      }
+      if (left <= 0) {
+        handleTimeout();
+        return;
+      }
+      timerRaf = requestAnimationFrame(tick);
+    }
+    timerRaf = requestAnimationFrame(tick);
+  }
+
+  function updateTimerUI(left) {
+    const pct = (left / PROMPT_TIME) * 100;
+    const bar = $('timerBar');
+    const num = $('timerNum');
+    bar.style.width = `${pct}%`;
+    num.textContent = `${left.toFixed(1)}s`;
+    const warn = left <= 6;
+    bar.classList.toggle('warn', warn);
+    num.classList.toggle('warn', warn);
+  }
+
+  function handleTimeout() {
+    if (!game || game.locked) return;
+    game.locked = true;
+    stopTimer();
+    const p = game.prompts[game.index];
+    recordAndShowFeedback(p, {
+      valid: false,
+      depth: 0,
+      reason: 'Time ran out! The 30-second bell rang.',
+      insight: `You stayed at the surface (0m) on this prompt.`,
+      normalized: '(timeout)'
+    });
+  }
+
+  function handleSubmit(e) {
+    e.preventDefault();
+    if (!game || game.locked) return;
+    ensureAudio();
+    const raw = $('answerInput').value.trim();
+    if (!raw) {
+      showToast('Type an answer before submitting!');
+      $('answerInput').focus();
+      return;
+    }
+    game.locked = true;
+    stopTimer();
+    const p = game.prompts[game.index];
+    const outcome = p.validate(raw);
+    if (!outcome.valid) {
+      outcome.depth = 0;
+      outcome.normalized = raw;
+      outcome.insight = `Tip: check the bounds (${p.bounds})`;
+    }
+    recordAndShowFeedback(p, outcome);
+  }
+
+  function recordAndShowFeedback(prompt, outcome) {
+    $('answerInput').disabled = true;
+    $('btnSubmit').disabled = true;
+
+    const depth = outcome.valid ? outcome.depth : 0;
+    const tier = TIER_INFO[depth];
+    game.totalDepth += depth;
+    game.results.push({
+      id: prompt.id,
+      text: prompt.text,
+      input: outcome.normalized || '',
+      valid: outcome.valid,
+      depth,
+      reason: outcome.reason,
+      legendary: prompt.legendary
+    });
+
+    $('gameDepthTotal').textContent = `⚓ ${game.totalDepth.toLocaleString()}m`;
+    renderProgressDots();
+    sfxTier(depth);
+
+    const isLast = game.index === 6;
+    const legHtml = prompt.legendary && prompt.legendary.length
+      ? `<div class="legendary-box">💎 <strong>1,000m Legendary examples:</strong> ${prompt.legendary.map(x => `<code>${x}</code>`).join(' ')}</div>`
+      : '';
+
+    $('feedbackArea').innerHTML = `
+      <div class="feedback" style="border-color:${tier.color}55;">
+        <div class="feedback-head">
+          <span class="tier-badge" style="background:${tier.bg};color:${tier.color};border:1px solid ${tier.color}55;">
+            ${tier.emoji} ${outcome.valid ? tier.label : 'Invalid / Miss'}
+          </span>
+          <span class="feedback-depth mono" style="color:${tier.color};">+${depth.toLocaleString()}m</span>
+        </div>
+        <div class="feedback-reason">${escapeHtml(outcome.reason)}</div>
+        <div class="feedback-insight">${escapeHtml(outcome.insight || '')}</div>
+        ${legHtml}
+        <div class="feedback-actions">
+          <button class="btn btn-primary btn-sm" id="btnNextPrompt" type="button" style="height:44px;padding:0 20px;">
+            ${isLast ? 'Finish Dive →' : 'Next Prompt →'}
+          </button>
+        </div>
+      </div>
+    `;
+
+    const nextBtn = $('btnNextPrompt');
+    nextBtn.addEventListener('click', () => {
+      if (isLast) finishDive();
+      else { game.index++; renderPrompt(); }
+    });
+    setTimeout(() => { try { nextBtn.focus({ preventScroll: true }); } catch (_) {} }, 50);
+  }
+
+  function rankForScore(score) {
+    if (score >= 5500) return '👑 Hadal Trench Legend';
+    if (score >= 4250) return '💎 Abyssal Navigator';
+    if (score >= 3000) return '🦑 Midnight Zone Diver';
+    if (score >= 1750) return '🐠 Twilight Reef Explorer';
+    if (score >= 700)  return '🤿 Sunlit Scuba Starter';
+    return '🛟 Surface Snorkeler';
+  }
+
+  function finishDive() {
+    stopTimer();
+    const total = game.totalDepth;
+    const emojis = game.results.map(r => TIER_INFO[r.depth].emoji).join('');
+
+    // Save stats
+    store.played += 1;
+    store.totalDepthSum += total;
+    if (total > store.bestDepth) store.bestDepth = total;
+
+    if (game.mode === 'daily') {
+      const today = game.dateKey;
+      const prevDaily = store.dailyResults && store.dailyResults[today];
+      if (!prevDaily) {
+        const y = new Date();
+        y.setDate(y.getDate() - 1);
+        const yKey = getLocalDateKey(y);
+        store.streak = (store.lastDailyDate === yKey) ? store.streak + 1 : 1;
+        store.lastDailyDate = today;
+      }
+      store.dailyResults[today] = { total, emojis, ts: Date.now() };
+    }
+
+    store.history = [
+      { mode: game.mode, seed: game.seed, total, emojis, date: getLocalDateKey() },
+      ...(store.history || [])
+    ].slice(0, 15);
+    saveStore();
+    updateHomeUI();
+
+    // Render summary
+    $('summaryRank').textContent = rankForScore(total);
+    $('summaryScore').textContent = `${total.toLocaleString()}m`;
+    $('summarySub').textContent = `out of 7,000m • ${game.mode === 'daily' ? `Daily ${game.dateKey}` : `Seed: ${game.seed}`}`;
+    $('summaryEmoji').textContent = emojis;
+    $('compareResult').innerHTML = '';
+
+    $('summaryList').innerHTML = game.results.map((r, i) => {
+      const t = TIER_INFO[r.depth];
+      return `
+        <div class="result-item">
+          <div class="result-row">
+            <div>
+              <div class="result-q">${t.emoji} Q${i + 1}: ${escapeHtml(r.text)}</div>
+              <div class="result-ans">Your answer: ${escapeHtml(r.input)} — ${escapeHtml(r.reason)}</div>
+            </div>
+            <div class="result-pts" style="color:${t.color};">${r.depth}m</div>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    showView('viewSummary');
+  }
+
+  function buildShareText() {
+    const label = game.mode === 'daily'
+      ? `PrimeDive Daily ${game.dateKey}`
+      : `PrimeDive Challenge • Seed: ${game.seed}`;
+    const emojis = game.results.map(r => TIER_INFO[r.depth].emoji).join('');
+    const link = buildChallengeUrl(game.seed);
+    return `${label}\n${emojis}\n${game.totalDepth.toLocaleString()}m / 7,000m (${rankForScore(game.totalDepth).replace(/^[^\s]+\s/, '')})\nPlay this exact dive: ${link}`;
+  }
+
+  function parseFriendShare(raw) {
+    const txt = String(raw || '').trim();
+    const emojiMap = { '⬛': 0, '⬜': 0, '🟦': 100, '🟩': 250, '🟨': 500, '🟪': 750, '💎': 1000 };
+    const found = [...txt].filter(ch => ch in emojiMap).slice(0, 7);
+    if (found.length < 7) return null;
+    const depths = found.map(ch => emojiMap[ch]);
+    const total = depths.reduce((a, b) => a + b, 0);
+    const seedMatch = txt.match(/Seed:\s*([A-Z0-9_-]+)/i) || txt.match(/Daily\s+(\d{4}-\d{2}-\d{2})/i);
+    return { emojis: found.join(''), depths, total, label: seedMatch ? seedMatch[1] : 'Shared dive' };
+  }
+
+  function handleCompareFriend() {
+    const raw = $('friendPasteInput').value;
+    const parsed = parseFriendShare(raw);
+    if (!parsed) {
+      showToast('Could not find 7 PrimeDive emoji tiles in the pasted text.');
+      return;
+    }
+    const name = ($('friendNameInput').value || '').trim() || 'Friend';
+    store.friends = [
+      { name, total: parsed.total, emojis: parsed.emojis, label: parsed.label, date: getLocalDateKey() },
+      ...(store.friends || [])
+    ].slice(0, 20);
+    saveStore();
+
+    const myTotal = game.totalDepth;
+    const verdict = myTotal > parsed.total
+      ? `🏆 You won by ${(myTotal - parsed.total).toLocaleString()}m!`
+      : myTotal < parsed.total
+        ? `🥈 ${escapeHtml(name)} led by ${(parsed.total - myTotal).toLocaleString()}m.`
+        : `🤝 Dead heat at ${myTotal.toLocaleString()}m!`;
+
+    const rows = game.results.map((r, i) => {
+      const fd = parsed.depths[i];
+      const winner = r.depth > fd ? 'You' : r.depth < fd ? escapeHtml(name) : 'Tie';
+      return `<tr>
+        <td>Q${i + 1}</td>
+        <td class="mono">${TIER_INFO[r.depth].emoji} ${r.depth}m</td>
+        <td class="mono">${TIER_INFO[fd].emoji} ${fd}m</td>
+        <td style="color:${winner === 'You' ? '#34d399' : winner === 'Tie' ? '#94a3b8' : '#fbbf24'};font-weight:700;">${winner}</td>
+      </tr>`;
+    }).join('');
+
+    $('compareResult').innerHTML = `
+      <div style="margin-top:12px;padding:10px 12px;border-radius:10px;background:rgba(56,189,248,0.1);border:1px solid rgba(56,189,248,0.28);font-weight:700;font-size:0.88rem;">
+        ${verdict}
+      </div>
+      <table class="compare-table">
+        <thead><tr><th>Prompt</th><th>You (${myTotal}m)</th><th>${escapeHtml(name)} (${parsed.total}m)</th><th>Edge</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    `;
+    showToast(`Saved ${name}'s score locally!`);
+  }
+
+  function renderStatsModal() {
+    $('mStreak').textContent = store.streak;
+    $('mBest').textContent = `${store.bestDepth.toLocaleString()}m`;
+    $('mPlayed').textContent = store.played;
+    const avg = store.played ? Math.round(store.totalDepthSum / store.played) : 0;
+    $('mAvg').textContent = `${avg.toLocaleString()}m`;
+
+    const fList = store.friends || [];
+    $('friendsList').innerHTML = fList.length
+      ? fList.map(f => `
+          <div class="friend-entry">
+            <div>
+              <strong>${escapeHtml(f.name)}</strong>
+              <span style="color:var(--text-muted);font-size:0.78rem;"> • ${escapeHtml(f.label)}</span>
+              <div style="font-size:1.05rem;margin-top:2px;">${f.emojis}</div>
+            </div>
+            <div class="mono" style="font-weight:800;color:#67e8f9;">${f.total.toLocaleString()}m</div>
+          </div>
+        `).join('')
+      : '<div class="empty-note">No friend scores saved yet. Finish a dive and paste a friend’s share card!</div>';
+
+    const hList = store.history || [];
+    $('historyList').innerHTML = hList.length
+      ? hList.slice(0, 6).map(h => `
+          <div class="friend-entry">
+            <div>
+              <strong style="text-transform:capitalize;">${escapeHtml(h.mode)}</strong>
+              <span class="mono" style="color:var(--text-muted);font-size:0.76rem;"> • ${escapeHtml(h.seed)}</span>
+              <div style="font-size:1rem;margin-top:2px;">${h.emojis}</div>
+            </div>
+            <div class="mono" style="font-weight:700;">${h.total.toLocaleString()}m</div>
+          </div>
+        `).join('')
+      : '<div class="empty-note">No completed dives yet. Jump in!</div>';
+  }
+
+  function escapeHtml(s) {
+    return String(s || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  /* ============================================================
+     DECORATIVE BUBBLES & INITIALIZATION
+     ============================================================ */
+  function spawnBubbles() {
+    const c = $('bubbles');
+    for (let i = 0; i < 16; i++) {
+      const b = document.createElement('div');
+      b.className = 'bubble';
+      const size = 8 + Math.random() * 26;
+      b.style.width = `${size}px`;
+      b.style.height = `${size}px`;
+      b.style.left = `${Math.random() * 100}%`;
+      b.style.animationDuration = `${11 + Math.random() * 14}s`;
+      b.style.animationDelay = `${Math.random() * 10}s`;
+      c.appendChild(b);
+    }
+  }
+
+  /* Event bindings */
+  $('btnHome').addEventListener('click', () => { stopTimer(); game = null; updateHomeUI(); showView('viewHome'); });
+  $('btnAbortDive').addEventListener('click', () => { stopTimer(); game = null; updateHomeUI(); showView('viewHome'); });
+  $('btnStartDaily').addEventListener('click', () => { ensureAudio(); startDive('daily', `DAILY-${getLocalDateKey()}`); });
+  $('btnStartPractice').addEventListener('click', () => { ensureAudio(); startDive('practice', randomRoomSeed()); });
+  $('btnPlayAgain').addEventListener('click', () => { ensureAudio(); startDive('practice', randomRoomSeed()); });
+
+  $('btnCopyNewChallenge').addEventListener('click', () => {
+    const seed = randomRoomSeed();
+    copyText(buildChallengeUrl(seed), `Challenge link copied! (Seed: ${seed})`);
+    $('joinSeedInput').value = seed;
+  });
+
+  $('btnCopyMidLink').addEventListener('click', () => {
+    if (!game) return;
+    copyText(buildChallengeUrl(game.seed), `Challenge link copied! (Seed: ${game.seed})`);
+  });
+
+  $('btnCopyRoundLink').addEventListener('click', () => {
+    if (!game) return;
+    copyText(buildChallengeUrl(game.seed), `Challenge link copied! (Seed: ${game.seed})`);
+  });
+
+  $('btnShareResults').addEventListener('click', async () => {
+    if (!game) return;
+    const text = buildShareText();
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: 'PrimeDive', text });
+        return;
+      } catch (_) {}
+    }
+    copyText(text, 'Share card copied to clipboard!');
+  });
+
+  $('joinSeedForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const seed = sanitizeSeed($('joinSeedInput').value);
+    if (!seed) { showToast('Enter a valid room seed first.'); return; }
+    ensureAudio();
+    startDive('challenge', seed);
+  });
+
+  $('answerForm').addEventListener('submit', handleSubmit);
+  $('btnCompareFriend').addEventListener('click', handleCompareFriend);
+
+  $('btnMute').addEventListener('click', () => {
+    store.muted = !store.muted;
+    saveStore();
+    updateHomeUI();
+    showToast(store.muted ? 'Sound muted' : 'Sound enabled');
+  });
+
+  $('btnStats').addEventListener('click', () => { renderStatsModal(); $('statsModal').classList.add('open'); });
+  $('btnCloseStats').addEventListener('click', () => $('statsModal').classList.remove('open'));
+  $('statsModal').addEventListener('click', e => { if (e.target === $('statsModal')) $('statsModal').classList.remove('open'); });
+
+  $('btnHow').addEventListener('click', () => $('howModal').classList.add('open'));
+  $('btnCloseHow').addEventListener('click', () => $('howModal').classList.remove('open'));
+  $('howModal').addEventListener('click', e => { if (e.target === $('howModal')) $('howModal').classList.remove('open'); });
+
+  $('btnClearFriends').addEventListener('click', () => {
+    store.friends = [];
+    saveStore();
+    renderStatsModal();
+    showToast('Saved friend scores cleared.');
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      $('statsModal').classList.remove('open');
+      $('howModal').classList.remove('open');
+    }
+  });
+
+  // Boot & check ?seed= URL param
+  spawnBubbles();
+  updateHomeUI();
+
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const urlSeed = sanitizeSeed(params.get('seed'));
+    if (urlSeed) {
+      $('joinSeedInput').value = urlSeed;
+      startDive(urlSeed.startsWith('DAILY-') ? 'daily' : 'challenge', urlSeed);
+    }
+  } catch (_) {}
+})();
+</script>
+</body>
+</html>
