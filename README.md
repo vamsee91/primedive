@@ -11,7 +11,7 @@ PrimeDive is a Krillion-inspired daily rare-answer math game you can play right 
 ## 🎯 Core Gameplay & Rules
 
 - **7 prompts per round** drawn deterministically from a balanced pool (3 Bounded Number Hunts, 2 Expression Builders, 2 Everyday Math Traps, shuffled).
-- **30-second countdown timer** per prompt with a smooth progress bar. Under **6 seconds**, the timer pulses subtly and plays soft warning ticks.
+- **45-second countdown timer** per prompt with a smooth progress bar. Under **8 seconds**, the timer pulses subtly and plays soft warning ticks.
 - **Anti-cheese bounds** are explicitly stated on every prompt so players can't enter arbitrarily huge numbers.
 - **Programmatic validation (no `eval`):** Any mathematically valid answer inside the stated bounds is accepted. Expressions run through a custom recursive-descent parser backed by exact `BigInt` rational arithmetic (`+`, `-`, `*`, `/`, `^`, `!`, parentheses, and decimal inputs—zero `eval()` or `Function()` calls and zero floating-point drift on fractions).
 - **Instant feedback:** After each submission (or timeout), PrimeDive shows why your answer passed or failed, your depth earned, a concise math insight, and 1–2 examples of **1,000m Legendary** answers.
