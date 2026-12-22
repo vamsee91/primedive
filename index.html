@@ -869,7 +869,7 @@
       <div class="hero-badge" id="dailyBadge">📅 Daily Dive • Loading...</div>
       <h1 class="hero-title">Don't just be right. Dive deeper.</h1>
       <p class="hero-desc">
-        7 tricky bounded math prompts. 30 seconds each. Obvious answers keep you shallow at <strong>100m</strong> — surprising valid answers plunge all the way to <strong>1,000m Legendary</strong> (max <strong>7,000m</strong>).
+        7 tricky bounded math prompts. 45 seconds each. Obvious answers keep you shallow at <strong>100m</strong> — surprising valid answers plunge all the way to <strong>1,000m Legendary</strong> (max <strong>7,000m</strong>).
       </p>
 
       <div class="mode-grid">
@@ -960,7 +960,7 @@
       <div class="timer-wrap">
         <div class="timer-row">
           <span id="timerLabel">Depth timer</span>
-          <span class="timer-num mono" id="timerNum">30.0s</span>
+          <span class="timer-num mono" id="timerNum">45.0s</span>
         </div>
         <div class="timer-track">
           <div class="timer-bar" id="timerBar"></div>
@@ -1063,7 +1063,7 @@ PrimeDive Daily 2026-12-21
       <button class="icon-btn" id="btnCloseHow" type="button" aria-label="Close">✕</button>
     </div>
     <div style="font-size:0.92rem;line-height:1.6;color:#cbd5e1;">
-      <p style="margin-top:0;">Each dive gives you <strong>7 bounded math prompts</strong> with <strong>30 seconds</strong> on the clock per prompt.</p>
+      <p style="margin-top:0;">Each dive gives you <strong>7 bounded math prompts</strong> with <strong>45 seconds</strong> on the clock per prompt.</p>
       <p>Every prompt accepts <em>any</em> mathematically valid answer inside its stated bounds — verified programmatically with exact integer, fraction, and safe expression parsing.</p>
       <p><strong>Rarity scoring (max 7,000m):</strong></p>
       <ul style="padding-left:18px;margin:8px 0;">
@@ -2147,7 +2147,7 @@ PrimeDive Daily 2026-12-21
   /* ============================================================
      GAME STATE
      ============================================================ */
-  const PROMPT_TIME = 30;
+  const PROMPT_TIME = 45;
   let game = null;
   let timerRaf = null;
   let lastWarnSec = -1;
@@ -2249,7 +2249,7 @@ PrimeDive Daily 2026-12-21
       const left = Math.max(0, PROMPT_TIME - elapsed);
       game.timeLeft = left;
       updateTimerUI(left);
-      if (left <= 6 && left > 0) {
+      if (left <= 8 && left > 0) {
         const s = Math.ceil(left);
         if (s !== lastWarnSec) {
           lastWarnSec = s;
@@ -2271,7 +2271,7 @@ PrimeDive Daily 2026-12-21
     const num = $('timerNum');
     bar.style.width = `${pct}%`;
     num.textContent = `${left.toFixed(1)}s`;
-    const warn = left <= 6;
+    const warn = left <= 8;
     bar.classList.toggle('warn', warn);
     num.classList.toggle('warn', warn);
   }
@@ -2284,7 +2284,7 @@ PrimeDive Daily 2026-12-21
     recordAndShowFeedback(p, {
       valid: false,
       depth: 0,
-      reason: 'Time ran out! The 30-second bell rang.',
+      reason: 'Time ran out! The 45-second bell rang.',
       insight: `You stayed at the surface (0m) on this prompt.`,
       normalized: '(timeout)'
     });
